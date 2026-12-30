@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"securities\": [\n    {\n      \"assetId\": \"000000000000000000000001\",\n      \"name\": \"Invesco QQQ Trust\",\n      \"ticker\": \"QQQ\",\n      \"type\": \"etf\",\n      \"quantity\": 1.5,\n      \"averagePrice\": 600,\n      \"sector\": \"\",\n      \"industry\": \"\",\n      \"marketCap\": 0,\n      \"slug\": \"qqq\",\n      \"buyAllowed\": true,\n      \"sellAllowed\": true\n    },\n    {\n      \"assetId\": \"000000000000000000000002\",\n      \"name\": \"Vanguard S&P 500 ETF\",\n      \"ticker\": \"VOO\",\n      \"type\": \"etf\",\n      \"quantity\": 1,\n      \"averagePrice\": 640,\n      \"sector\": \"\",\n      \"industry\": \"\",\n      \"marketCap\": 0,\n      \"slug\": \"voo\",\n      \"buyAllowed\": true,\n      \"sellAllowed\": true\n    }\n  ],\n  \"lastUpdated\": \"2026-12-30T18:40:16.220Z\"\n}"
+    }
+  ]
+}

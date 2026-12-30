@@ -1,0 +1,32 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "[\n  {\n    \"folio\": \"<redacted>\",\n    \"fund\": \"SAMPLE FLEXI CAP FUND - DIRECT PLAN\",\n    \"tradingsymbol\": \"INF000A00001\",\n    \"average_price\": 3558.33,\n    \"last_price\": 2425.275,\n    \"last_price_date\": \"\",\n    \"pnl\": 0,\n    \"quantity\": 1.94\n  },\n  {\n    \"folio\": \"<redacted>\",\n    \"fund\": \"SAMPLE INDEX FUND - DIRECT PLAN\",\n    \"tradingsymbol\": \"INF000A00002\",\n    \"average_price\": 557.23,\n    \"last_price\": 178.0805,\n    \"last_price_date\": \"\",\n    \"pnl\": 0,\n    \"quantity\": 54.41\n  }\n]"
+    }
+  ],
+  "structuredContent": {
+    "data": [
+      {
+        "folio": "<redacted>",
+        "fund": "SAMPLE FLEXI CAP FUND - DIRECT PLAN",
+        "tradingsymbol": "INF000A00001",
+        "average_price": 1945.64,
+        "last_price": 2425.275,
+        "last_price_date": "",
+        "pnl": 0,
+        "quantity": 1.06
+      },
+      {
+        "folio": "<redacted>",
+        "fund": "SAMPLE INDEX FUND - DIRECT PLAN",
+        "tradingsymbol": "INF000A00002",
+        "average_price": 131.19,
+        "last_price": 178.0805,
+        "last_price_date": "",
+        "pnl": 0,
+        "quantity": 12.81
+      }
+    ]
+  }
+}

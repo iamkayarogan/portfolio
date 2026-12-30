@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Local data and credentials must never be committed. The app keeps them
+# outside the repo, but ignore the names in case a copy lands here.
+*.db
+*.db-wal
+*.db-shm
+credentials.json
+.env
+.env.*
+connection-test-output/

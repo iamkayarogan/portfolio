@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"breakdown\": [],\n  \"totalInvested\": 0,\n  \"totalCurrent\": 0,\n  \"totalPnl\": 0,\n  \"totalReturnPct\": 0,\n  \"note\": \"Stocks consolidated across all brokers; US at live price, converted to INR at live USDINR ₹93.57; digital gold valued at live BUY price.\"\n}"
+    }
+  ]
+}
