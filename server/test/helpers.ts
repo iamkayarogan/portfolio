@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { FundNav } from '../src/amfi.js';
 import { CredentialStore } from '../src/credentials.js';
 import { openDb } from '../src/db.js';
 import { silentLogger, type Logger } from '../src/log.js';
@@ -93,7 +94,7 @@ export const inr = (key: string, quantity: number, averagePrice: number, extra: 
 });
 
 export const usd = (key: string, quantity: number, averagePrice: number): Holding => ({
-  source: 'tickertape',
+  source: 'indmoney',
   instrumentKey: key,
   name: key,
   assetType: 'us_etf',
@@ -108,10 +109,13 @@ export interface Harness {
   repo: Repo;
   creds: CredentialStore;
   kite: FakeAdapter;
-  tickertape: FakeAdapter;
+  indmoney: FakeAdapter;
+  groww: FakeAdapter;
   sessions: Record<SourceId, FakeSession>;
   tracker: Tracker;
-  fx: { live: number | null; public: number | null; liveCalls: number; publicCalls: number };
+  fx: { public: number | null; publicCalls: number };
+  /** What AMFI answers, by ISIN. Empty: it lists none of the funds. */
+  amfi: { navs: Record<string, FundNav>; historyError: string | null; error: Error | null; calls: number };
 }
 
 export function harness(overrides: Partial<TrackerDeps> & { log?: Logger; dir?: string } = {}): Harness {
@@ -120,26 +124,32 @@ export function harness(overrides: Partial<TrackerDeps> & { log?: Logger; dir?: 
   const repo = new Repo(openDb(paths.db));
   const creds = new CredentialStore(paths.credentials);
   const kite = new FakeAdapter('kite');
-  const tickertape = new FakeAdapter('tickertape');
-  const sessions = { kite: new FakeSession(), tickertape: new FakeSession() };
-  const fx = { live: null as number | null, public: null as number | null, liveCalls: 0, publicCalls: 0 };
+  const indmoney = new FakeAdapter('indmoney');
+  const groww = new FakeAdapter('groww');
+  const sessions = { kite: new FakeSession(), indmoney: new FakeSession(), groww: new FakeSession() };
+  const fx = { public: null as number | null, publicCalls: 0 };
+  const amfi: Harness['amfi'] = { navs: {}, historyError: null, error: null, calls: 0 };
   const tracker = new Tracker({
     repo,
     creds,
     sessions,
-    adapters: { kite, tickertape },
-    liveUsdInr: async () => {
-      fx.liveCalls++;
-      return fx.live;
-    },
+    adapters: { kite, indmoney, groww },
     publicUsdInr: async () => {
       fx.publicCalls++;
       return fx.public;
     },
+    fundNavs: async (isins) => {
+      amfi.calls++;
+      if (amfi.error) throw amfi.error;
+      return {
+        navs: new Map(Object.entries(amfi.navs).filter(([isin]) => isins.includes(isin))),
+        historyError: amfi.historyError,
+      };
+    },
     log: silentLogger,
     ...overrides,
   });
-  return { dir, repo, creds, kite, tickertape, sessions, tracker, fx };
+  return { dir, repo, creds, kite, indmoney, groww, sessions, tracker, fx, amfi };
 }
 
 /** Puts a source into the connected state without going through sign-in. */

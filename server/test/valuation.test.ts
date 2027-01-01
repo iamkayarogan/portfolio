@@ -8,7 +8,7 @@ const AT = '2026-01-01T06:00:00.000Z';
 
 const quote = (key: string, price: number, previousClose: number | null, extra: Partial<StoredQuote> = {}): StoredQuote => ({
   instrumentKey: key,
-  source: key.startsWith('US:') ? 'tickertape' : 'kite',
+  source: key.startsWith('US:') ? 'indmoney' : 'kite',
   price,
   previousClose,
   currency: key.startsWith('US:') ? 'USD' : 'INR',
@@ -34,7 +34,7 @@ function value(holdings: Holding[], quotes: StoredQuote[], over: Partial<Valuati
     quotes: Object.fromEntries(quotes.map((q) => [q.instrumentKey, q])),
     fx: null,
     classOverrides: {},
-    sourceStates: { kite: 'connected', tickertape: 'connected' },
+    sourceStates: { kite: 'connected', indmoney: 'connected', groww: 'connected' },
     today: '2026-01-01',
     ...over,
   });
@@ -62,7 +62,14 @@ describe('per holding', () => {
     expect(h).toMatchObject({ value: 42_500, price: 50, fxRate: 85, currency: 'USD' });
   });
 
-  test('US profit and loss converts both value and cost at the current rate', () => {
+  test('US profit counts the rupees paid, so a weaker dollar can turn a dollar gain into a rupee loss', () => {
+    const bought = { ...usd('US:QQQ', 10, 49), investedInr: 10 * 49 * 90 };
+    const v = value([bought], [quote('US:QQQ', 50, 50)], { fx: fxQuote(85) });
+    expect(v.holdings[0]).toMatchObject({ value: 42_500, invested: 44_100, pnl: -1_600 });
+    expect(v.totals).toMatchObject({ netWorth: 42_500, invested: 44_100, pnl: -1_600 });
+  });
+
+  test('without the rupees paid, US cost is converted at the current rate', () => {
     const [h] = value([usd('US:QQQ', 10, 40)], [quote('US:QQQ', 50, 49)], { fx: fxQuote(85) }).holdings;
     expect(h).toMatchObject({ invested: 34_000, pnl: 8_500, pnlPct: 25 });
   });
@@ -106,12 +113,20 @@ describe("the day's change", () => {
     expect(v.totals.netWorth).toBe(2150);
   });
 
-  test("a deposit contributes today's accrued interest", () => {
-    const d = { ...deposit(100_000), startDate: '2025-01-01', interestType: 'quarterly' as const, ratePct: 8 };
-    const v = value([], [], { deposits: [d] });
-    expect(v.totals.dayChange).toBeCloseTo(v.deposits[0]!.dayChange, 9);
-    expect(v.totals.dayChange).toBeGreaterThan(20);
-    expect(v.totals.dayChange).toBeLessThan(25);
+  const running = { ...deposit(100_000), startDate: '2025-01-01', interestType: 'quarterly' as const, ratePct: 8 };
+
+  test('a deposit before maturity adds nothing to the day change or to profit', () => {
+    const v = value([], [], { deposits: [{ ...running, maturityDate: '2027-01-01' }] });
+    expect(v.deposits[0]).toMatchObject({ value: 100_000, accruedInterest: 0, dayChange: 0 });
+    expect(v.totals).toMatchObject({ netWorth: 100_000, pnl: 0, dayChange: 0 });
+  });
+
+  test('on its maturity date a deposit adds its interest to the day change', () => {
+    const v = value([], [], { deposits: [{ ...running, maturityDate: '2026-01-01' }] });
+    expect(v.totals.dayChange).toBeCloseTo(8_243.22, 2);
+    expect(v.totals.pnl).toBeCloseTo(8_243.22, 2);
+    expect(v.totals.netWorth).toBeCloseTo(108_243.22, 2);
+    expect(v.totals.dayChangePct).toBeCloseTo(8.24322, 4);
   });
 });
 
@@ -201,7 +216,7 @@ describe('never inventing a value', () => {
 
   test('holdings from a source that needs sign-in are marked stale', () => {
     const v = value([inr('NSE:A', 10, 100)], [quote('NSE:A', 110, 100)], {
-      sourceStates: { kite: 'needs_sign_in', tickertape: 'disconnected' },
+      sourceStates: { kite: 'needs_sign_in', indmoney: 'disconnected', groww: 'disconnected' },
     });
     expect(v.holdings[0]!.stale).toBe(true);
   });

@@ -17,6 +17,11 @@ The system SHALL obtain a current price for each synced holding: the latest trad
 - **WHEN** prices refresh
 - **THEN** each mutual fund holding is priced at its most recently published NAV, with that NAV's date
 
+#### Scenario: Published NAV unavailable
+- **WHEN** a fund has no NAV from the published list and its broker supplies an undated one
+- **THEN** the fund is priced at the broker's NAV, shown as having an unknown date
+- **AND** it is left out of the day's change
+
 #### Scenario: Market closed
 - **WHEN** prices refresh while a holding's market is closed
 - **THEN** the holding is priced at its last closing price
@@ -30,15 +35,28 @@ The system SHALL value holdings priced in US dollars in rupees using a current U
 - **AND** the dollar price and the rate of 85 are available with it
 
 ### Requirement: Compute value and profit and loss per holding
-For each holding the system SHALL compute current value (quantity times current price), invested amount (quantity times average buy price), and profit or loss as both a rupee amount and a percentage of invested amount. For a fixed deposit the invested amount SHALL be the principal and the profit SHALL be the accrued interest.
+For each holding the system SHALL compute current value (quantity times current price), invested amount (quantity times average buy price), and profit or loss as both a rupee amount and a percentage of invested amount. For a fixed deposit the invested amount SHALL be the principal; the profit SHALL be zero before maturity and the interest earned from the maturity date onward.
 
 #### Scenario: Holding in profit
 - **WHEN** a holding of 20 units was bought at an average of Rs 100 and is priced at Rs 125
 - **THEN** its value is Rs 2,500, its invested amount Rs 2,000, and its profit Rs 500 (25%)
 
+#### Scenario: Fixed deposit before maturity
+- **WHEN** a fixed deposit has not reached its maturity date
+- **THEN** its value equals its principal and its profit is Rs 0
+
 #### Scenario: US holding profit and loss
 - **WHEN** a US holding's profit and loss is computed
-- **THEN** both the current value and the invested amount are converted at the current USD/INR rate
+- **THEN** the current value is converted at the current USD/INR rate
+- **AND** the invested amount is the rupees actually paid, so the profit or loss includes exchange-rate changes since purchase
+
+#### Scenario: Dollar gain, rupee loss
+- **WHEN** 10 units bought at $49 when the rate was 90 are now priced at $50 with a rate of 85
+- **THEN** the value is Rs 42,500, the invested amount Rs 44,100, and the loss Rs 1,600
+
+#### Scenario: Rupees paid not known
+- **WHEN** the source does not say how many rupees were paid for a US holding
+- **THEN** the invested amount is its dollar cost converted at the current USD/INR rate
 
 ### Requirement: Compute net worth
 The system SHALL compute net worth as the sum of the current rupee value of every market holding and every fixed deposit.
@@ -52,11 +70,23 @@ The system SHALL compute net worth as the sum of the current rupee value of ever
 - **THEN** net worth is Rs 0
 
 ### Requirement: Compute the day's change
-The system SHALL compute the day's change for each market holding as its current value minus its value at the previous closing price (previous NAV for mutual funds), and for each fixed deposit as the interest accrued today. The portfolio's day change SHALL be the sum, expressed as a rupee amount and as a percentage of the previous value.
+The system SHALL compute the day's change for each market holding as its current value minus its value at the previous closing price (previous NAV for mutual funds), and for each fixed deposit as zero, except on its maturity date, when it is the interest earned. The portfolio's day change SHALL be the sum, expressed as a rupee amount and as a percentage of the previous value.
 
 #### Scenario: Stock up on the day
 - **WHEN** a holding of 10 units closed yesterday at Rs 200 and is now priced at Rs 210
 - **THEN** its day change is Rs 100 (5%)
+
+#### Scenario: Mutual fund across days with no NAV
+- **WHEN** a fund's latest NAV is for Monday and the one published before it is for the previous Thursday
+- **THEN** its day change is measured from Thursday's NAV to Monday's, and both dates are available with it
+
+#### Scenario: Fixed deposit before maturity
+- **WHEN** a fixed deposit has not reached its maturity date
+- **THEN** it adds nothing to the day's change
+
+#### Scenario: Fixed deposit on its maturity date
+- **WHEN** today is a fixed deposit's maturity date
+- **THEN** the day's change includes that deposit's maturity value minus its principal
 
 #### Scenario: Previous close unavailable
 - **WHEN** no previous closing price is available for a holding

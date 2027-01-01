@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "{\n  \"securities\": [\n    {\n      \"ticker\": \"QQQ\",\n      \"name\": \"Invesco QQQ Trust\",\n      \"sector\": \"ETF\",\n      \"quantity\": 1.5,\n      \"avgPrice\": 600,\n      \"currentPrice\": 669.24,\n      \"investedValue\": 900,\n      \"currentValue\": 1003.86,\n      \"pnl\": 103.86,\n      \"returnPct\": 11.54,\n      \"todaysPnl\": -8.22,\n      \"todaysPnlPct\": -0.81,\n      \"weight\": 59.9\n    },\n    {\n      \"ticker\": \"VOO\",\n      \"name\": \"Vanguard S&P 500 ETF\",\n      \"sector\": \"ETF\",\n      \"quantity\": 1,\n      \"avgPrice\": 640,\n      \"currentPrice\": 671.21,\n      \"investedValue\": 640,\n      \"currentValue\": 671.21,\n      \"pnl\": 31.21,\n      \"returnPct\": 4.88,\n      \"todaysPnl\": -5.66,\n      \"todaysPnlPct\": -0.84,\n      \"weight\": 40.1\n    }\n  ],\n  \"totalInvested\": 1540,\n  \"totalCurrent\": 1675.07,\n  \"totalPnl\": 135.07,\n  \"totalReturnPct\": 8.77,\n  \"todaysPnl\": -13.88,\n  \"todaysPnlPct\": -0.82\n}"
-    }
-  ]
-}

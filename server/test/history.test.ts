@@ -72,6 +72,26 @@ describe('incomplete valuations are not recorded', () => {
     expect(h.repo.snapshots()).toEqual(before);
   });
 
+  test('a signed-out source that held nothing does not stop the record', async () => {
+    const h = harness();
+    connect(h, 'groww');
+    await priced(h, 110);
+    h.groww.holdingsError = new NeedsSignInError();
+    await h.tracker.syncAll();
+    h.tracker.revalue();
+    expect(h.repo.status('groww').state).toBe('needs_sign_in');
+    expect(h.repo.snapshots()).toHaveLength(1);
+  });
+
+  test('a signed-out source that never synced: nothing written, since what it holds is unknown', async () => {
+    const h = harness();
+    connect(h, 'groww');
+    h.groww.holdingsError = new NeedsSignInError();
+    await priced(h, 110);
+    h.tracker.revalue();
+    expect(h.repo.snapshots()).toHaveLength(0);
+  });
+
   test('a failing source: nothing written', async () => {
     const h = harness();
     await priced(h, 110);

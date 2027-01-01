@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { registerSecret } from './log.js';
-import type { SourceId } from './sources/types.js';
+import { isSourceId, type SourceId } from './sources/types.js';
 
 /** What is kept per source. The OAuth shapes are stored as the SDK gives them. */
 export interface SourceCredentials {
@@ -13,7 +13,11 @@ export interface SourceCredentials {
 /** File-backed store for client registrations and tokens. The file is mode 600. */
 export class CredentialStore {
   constructor(private readonly file: string) {
-    for (const creds of Object.values(this.readAll())) remember(creds);
+    const all = this.readAll();
+    for (const creds of Object.values(all)) remember(creds);
+    // A sign-in for a source the tracker no longer uses must not stay on disk.
+    const current = Object.fromEntries(Object.entries(all).filter(([id]) => isSourceId(id)));
+    if (Object.keys(current).length < Object.keys(all).length) this.writeAll(current);
   }
 
   get(source: SourceId): SourceCredentials {

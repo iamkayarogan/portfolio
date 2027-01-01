@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Keeps the tracker's record of market holdings current by reading them from the Zerodha and Tickertape MCP servers as a read-only client, without any AI model in the loop.
+Keeps the tracker's record of market holdings current by reading them from the Zerodha, INDmoney and Groww MCP servers as a read-only client, without any AI model in the loop.
 
 ## ADDED Requirements
 
 ### Requirement: Connect to each source through browser sign-in
-The system SHALL let the user connect Zerodha and Tickertape independently, each through that provider's own browser sign-in. The system SHALL NOT ask for, receive or store the user's provider password or one-time codes.
+The system SHALL let the user connect Zerodha, INDmoney and Groww independently, each through that provider's own browser sign-in. The system SHALL NOT ask for, receive or store the user's provider password or one-time codes.
 
 #### Scenario: First connection to a source
 - **WHEN** the user chooses to connect a source that has never been connected
@@ -19,18 +19,22 @@ The system SHALL let the user connect Zerodha and Tickertape independently, each
 - **THEN** the source remains disconnected
 - **AND** the system shows that the connection did not complete and offers to try again
 
-#### Scenario: One source connected, the other not
-- **WHEN** only one of the two sources is connected
+#### Scenario: One source connected, the others not
+- **WHEN** only one of the sources is connected
 - **THEN** the system syncs and displays that source's holdings
-- **AND** shows the other source as not connected
+- **AND** shows the other sources as not connected
+
+#### Scenario: Provider with its own return address
+- **WHEN** a provider returns the browser only to an address of its own choosing, as Groww does
+- **THEN** the system listens at that address on the local machine only while the sign-in is under way
 
 ### Requirement: Sources are read-only
 The system SHALL only read holdings and market data from a source. It SHALL NOT place, modify or cancel an order, or change anything in the user's account, under any circumstances. Where a provider offers separate permissions, the system SHALL request only those needed to read portfolio and market data.
 
-#### Scenario: Tickertape permissions requested
-- **WHEN** the system starts a Tickertape sign-in
+#### Scenario: INDmoney permissions requested
+- **WHEN** the system starts a INDmoney sign-in
 - **THEN** it requests permission to read portfolio and market data only
-- **AND** it does not request permission to trade
+- **AND** it does not request permission to write or trade
 
 #### Scenario: Operation outside the read allowlist
 - **WHEN** any part of the system attempts to invoke a source operation that is not on the approved list of read operations
@@ -62,9 +66,19 @@ The system SHALL fetch current holdings from each connected source when the app 
 - **WHEN** a sync runs with Zerodha connected
 - **THEN** the system records the user's Indian stocks, ETFs and mutual funds held at Zerodha
 
-#### Scenario: Tickertape holdings synced
-- **WHEN** a sync runs with Tickertape connected
-- **THEN** the system records the user's US ETFs with prices in US dollars
+#### Scenario: INDmoney holdings synced
+- **WHEN** a sync runs with INDmoney connected
+- **THEN** the system records the user's US holdings with prices in US dollars
+- **AND** leaves out anything else INDmoney lists, such as mutual funds held elsewhere
+
+#### Scenario: Groww holdings synced
+- **WHEN** a sync runs with Groww connected
+- **THEN** the system records the user's Indian stocks and ETFs held at Groww
+- **AND** mutual funds held there are not recorded, because Groww's server does not offer them
+
+#### Scenario: Same share at two brokers
+- **WHEN** the same share is held at both Zerodha and Groww
+- **THEN** each broker's holding is listed and counted separately, at one shared price
 
 #### Scenario: A holding is sold completely
 - **WHEN** a sync succeeds and a previously recorded holding is no longer returned by its source

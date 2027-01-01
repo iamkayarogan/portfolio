@@ -1,0 +1,60 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"result_timestamp\": \"2027-01-01 Friday 01:16:16 PM IST\",\n  \"result\": {\n    \"ltp_results\": {\n      \"NSE-Nippon India ETF Nifty 50 BeES\": {\n        \"symbol\": \"NIFTYBEES\",\n        \"ltp\": 289.17,\n        \"day_change\": 2.76,\n        \"day_change_perc\": 0.97,\n        \"open\": 288.06,\n        \"high\": 289.37,\n        \"low\": 286.45,\n        \"prev_close\": 288.06,\n        \"volume\": 7930929\n      },\n      \"BSE-Nippon India ETF Nifty 50 BeES\": {\n        \"symbol\": \"287652\",\n        \"ltp\": 289.29,\n        \"day_change\": 2.74,\n        \"day_change_perc\": 0.95,\n        \"open\": 288.35,\n        \"high\": 289.39,\n        \"low\": 285.31,\n        \"prev_close\": 288.19,\n        \"volume\": 344968\n      },\n      \"NSE-Nippon India ETF Gold BeES\": {\n        \"symbol\": \"GOLDBEES\",\n        \"ltp\": 101.66,\n        \"day_change\": 0.55,\n        \"day_change_perc\": 0.55,\n        \"open\": 101.78,\n        \"high\": 101.8,\n        \"low\": 101.46,\n        \"prev_close\": 101.44,\n        \"volume\": 22102880\n      },\n      \"BSE-Nippon India ETF Gold BeES\": {\n        \"symbol\": \"236514\",\n        \"ltp\": 101.7,\n        \"day_change\": 0.6,\n        \"day_change_perc\": 0.6,\n        \"open\": 101.61,\n        \"high\": 101.79,\n        \"low\": 101.46,\n        \"prev_close\": 101.46,\n        \"volume\": 830815\n      }\n    }\n  }\n}"
+    }
+  ],
+  "structuredContent": {
+    "result": {
+      "ltp_results": {
+        "NSE-Nippon India ETF Nifty 50 BeES": {
+          "symbol": "NIFTYBEES",
+          "ltp": 289.17,
+          "day_change": 1.52,
+          "day_change_perc": 0.53,
+          "open": 288.06,
+          "high": 289.37,
+          "low": 286.45,
+          "prev_close": 288.06,
+          "volume": 4352926
+        },
+        "BSE-Nippon India ETF Nifty 50 BeES": {
+          "symbol": "864599",
+          "ltp": 289.29,
+          "day_change": 1.5,
+          "day_change_perc": 0.52,
+          "open": 288.35,
+          "high": 289.39,
+          "low": 285.31,
+          "prev_close": 288.19,
+          "volume": 189337
+        },
+        "NSE-Nippon India ETF Gold BeES": {
+          "symbol": "GOLDBEES",
+          "ltp": 101.66,
+          "day_change": 0.3,
+          "day_change_perc": 0.3,
+          "open": 101.78,
+          "high": 101.8,
+          "low": 101.46,
+          "prev_close": 101.44,
+          "volume": 12131266
+        },
+        "BSE-Nippon India ETF Gold BeES": {
+          "symbol": "625618",
+          "ltp": 101.7,
+          "day_change": 0.33,
+          "day_change_perc": 0.33,
+          "open": 101.61,
+          "high": 101.79,
+          "low": 101.46,
+          "prev_close": 101.46,
+          "volume": 455997
+        }
+      }
+    },
+    "result_timestamp": "2027-01-01 Friday 01:16:16 PM IST"
+  },
+  "isError": false
+}

@@ -28,17 +28,21 @@ The system SHALL let the user change any field of a recorded deposit or delete t
 
 #### Scenario: Rate corrected
 - **WHEN** the user changes a deposit's interest rate and saves
-- **THEN** the deposit's current value is recomputed with the new rate
+- **THEN** the deposit's maturity value is recomputed with the new rate
 
 #### Scenario: Deposit deleted
 - **WHEN** the user deletes a deposit and confirms
 - **THEN** it no longer appears in the FD list or in net worth
 
-### Requirement: Compute accrued value
-The system SHALL compute each deposit's current value from its own terms, with no external data. For a compounding deposit the value SHALL be the principal grown at the annual rate, compounded at the chosen frequency, for the time elapsed since the start date. For a paid-out deposit the value SHALL equal the principal.
+### Requirement: Value at principal until maturity
+The system SHALL compute each deposit's current value from its own terms, with no external data. Before the maturity date the value SHALL be the principal; from the maturity date onward it SHALL be the maturity value. Interest on a running deposit SHALL NOT be counted, because it cannot be withdrawn without closing the deposit early.
 
-#### Scenario: Quarterly compounding after one year
-- **WHEN** a deposit of Rs 1,00,000 at 8% a year compounded quarterly has run exactly one year
+#### Scenario: One year into a two-year term
+- **WHEN** a deposit of Rs 1,00,000 at 8% a year compounded quarterly has run one year of a two-year term
+- **THEN** its current value is Rs 1,00,000
+
+#### Scenario: Maturity date reached
+- **WHEN** today is the maturity date of a one-year deposit of Rs 1,00,000 at 8% a year compounded quarterly
 - **THEN** its current value is Rs 1,08,243.22
 
 #### Scenario: Interest paid out
@@ -50,15 +54,15 @@ The system SHALL compute each deposit's current value from its own terms, with n
 - **THEN** its current value equals its principal
 
 ### Requirement: Maturity handling
-The system SHALL compute each deposit's maturity value and the number of days until maturity. Once the maturity date has passed, the value SHALL stop growing at the maturity value and the deposit SHALL be marked as matured until the user edits or deletes it.
+The system SHALL compute each deposit's maturity value and the number of days until maturity. For a compounding deposit the maturity value SHALL be the principal grown at the annual rate, compounded at the chosen frequency, over the full term in actual days divided by 365. For a paid-out deposit it SHALL equal the principal. From the maturity date onward the deposit SHALL be marked as matured until the user edits or deletes it.
 
 #### Scenario: Deposit not yet matured
 - **WHEN** today is before a deposit's maturity date
 - **THEN** the system reports its maturity value and the days remaining
 
-#### Scenario: Deposit past maturity
-- **WHEN** today is after a deposit's maturity date
-- **THEN** its current value equals its maturity value
+#### Scenario: Deposit on or past its maturity date
+- **WHEN** today is on or after a deposit's maturity date
+- **THEN** its current value equals its maturity value and does not grow further
 - **AND** it is marked as matured
 
 ### Requirement: Fixed deposits persist locally
@@ -69,5 +73,5 @@ The system SHALL keep recorded deposits on the local machine across restarts, in
 - **THEN** all previously recorded deposits are present with the same terms
 
 #### Scenario: No source connected
-- **WHEN** neither Zerodha nor Tickertape is connected
+- **WHEN** neither Zerodha nor INDmoney is connected
 - **THEN** deposits can still be added, viewed and valued

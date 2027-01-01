@@ -26,27 +26,37 @@ export interface Deposit extends DepositTerms {
 }
 
 /**
- * Value of a deposit on a date (YYYY-MM-DD). Compounding deposits grow at the
- * annual rate, compounded at the chosen frequency, over actual days / 365.
- * Growth stops at maturity. Paid-out deposits stay at principal.
+ * What a deposit pays at maturity: the principal grown at the annual rate,
+ * compounded at the chosen frequency, over the full term (actual days / 365).
+ * Paid-out deposits return the principal.
  */
-export function depositValue(terms: DepositTerms, onDate: string): number {
+export function depositMaturityValue(terms: DepositTerms): number {
   if (terms.interestType === 'payout') return terms.principal;
-  const until = onDate > terms.maturityDate ? terms.maturityDate : onDate;
-  const days = daysBetween(terms.startDate, until);
+  const days = daysBetween(terms.startDate, terms.maturityDate);
   if (days <= 0) return terms.principal;
   const n = PERIODS_PER_YEAR[terms.interestType];
   return terms.principal * (1 + terms.ratePct / 100 / n) ** (n * (days / 365));
 }
 
+/**
+ * Value of a deposit on a date (YYYY-MM-DD): the principal before the maturity
+ * date, the maturity value from it. Interest on a running deposit is not
+ * counted, because it cannot be withdrawn without closing the deposit early.
+ */
+export function depositValue(terms: DepositTerms, onDate: string): number {
+  return onDate >= terms.maturityDate ? depositMaturityValue(terms) : terms.principal;
+}
+
 export interface DepositValuation extends Deposit {
   value: number;
+  /** Interest counted in the value: zero before maturity, all of it from maturity. */
   accruedInterest: number;
   maturityValue: number;
-  /** Negative once the maturity date has passed. */
+  /** Zero on the maturity date, negative after it. */
   daysToMaturity: number;
+  /** True from the maturity date onward. */
   matured: boolean;
-  /** Interest accrued today. */
+  /** Zero except on the maturity date, when it is the interest. */
   dayChange: number;
 }
 
@@ -56,9 +66,9 @@ export function valueDeposit(deposit: Deposit, today: string): DepositValuation 
     ...deposit,
     value,
     accruedInterest: value - deposit.principal,
-    maturityValue: depositValue(deposit, deposit.maturityDate),
+    maturityValue: depositMaturityValue(deposit),
     daysToMaturity: daysBetween(today, deposit.maturityDate),
-    matured: today > deposit.maturityDate,
+    matured: today >= deposit.maturityDate,
     dayChange: value - depositValue(deposit, addDays(today, -1)),
   };
 }

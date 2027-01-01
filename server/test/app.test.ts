@@ -31,7 +31,7 @@ describe('local access only', () => {
 
   test('the dashboard needs no login of its own', async () => {
     const res = await app().app.inject({ url: '/api/state', headers: HOST });
-    expect(res.json().sources.map((s: { state: string }) => s.state)).toEqual(['disconnected', 'disconnected']);
+    expect(res.json().sources.map((s: { state: string }) => s.state)).toEqual(['disconnected', 'disconnected', 'disconnected']);
   });
 });
 
@@ -61,10 +61,10 @@ describe('connecting a source', () => {
 
   test('a provider refusal leaves it disconnected and reports the failure', async () => {
     const { h, app: a } = app();
-    const res = await a.inject({ url: '/auth/tickertape/callback?error=access_denied', headers: HOST });
-    expect(res.headers.location).toBe('/?signin_error=tickertape');
-    expect(h.repo.status('tickertape').state).toBe('disconnected');
-    expect(h.tickertape.holdingsCalls).toBe(0);
+    const res = await a.inject({ url: '/auth/indmoney/callback?error=access_denied', headers: HOST });
+    expect(res.headers.location).toBe('/?signin_error=indmoney');
+    expect(h.repo.status('indmoney').state).toBe('disconnected');
+    expect(h.indmoney.holdingsCalls).toBe(0);
   });
 
   test('an unknown source is not found', async () => {
@@ -91,16 +91,16 @@ describe('connecting a source', () => {
   test('manual refresh syncs every connected source immediately', async () => {
     const { h, app: a } = app();
     connect(h, 'kite');
-    connect(h, 'tickertape');
+    connect(h, 'indmoney');
     await a.inject({ method: 'POST', url: '/api/refresh', headers: HOST });
-    expect([h.kite.holdingsCalls, h.tickertape.holdingsCalls]).toEqual([1, 1]);
+    expect([h.kite.holdingsCalls, h.indmoney.holdingsCalls]).toEqual([1, 1]);
   });
 });
 
 describe('deposits API', () => {
   const valid = {
     bank: 'HDFC Bank', principal: 100000, ratePct: 8,
-    startDate: '2025-01-01', maturityDate: '2027-01-01', interestType: 'quarterly',
+    startDate: '2025-01-01', maturityDate: '2099-01-01', interestType: 'quarterly',
   };
   const post = (a: ReturnType<typeof app>['app'], body: object) =>
     a.inject({ method: 'POST', url: '/api/deposits', headers: HOST, payload: body });
@@ -110,7 +110,8 @@ describe('deposits API', () => {
     const res = await post(a, valid);
     expect(res.statusCode).toBe(200);
     expect(res.json().valuation.deposits).toHaveLength(1);
-    expect(res.json().valuation.totals.netWorth).toBeGreaterThan(100000);
+    expect(res.json().valuation.totals.netWorth).toBe(100000);
+    expect(res.json().valuation.totals.pnl).toBe(0);
   });
 
   test.each([

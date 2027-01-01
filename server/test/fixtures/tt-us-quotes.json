@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "ticker,t,p,lcp,v,s,pre,post,session\nQQQ,1798656043000,669.241,674.72,16273,QQQ,676.393,675.436,live\nVOO,1798656042000,671.214,676.87,13978,VOO,677.064,677.054,live"
-    }
-  ]
-}

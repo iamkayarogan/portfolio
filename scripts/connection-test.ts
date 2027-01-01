@@ -1,8 +1,9 @@
 /**
- * Connection test for the two MCP servers (tasks 2.1 - 2.3).
+ * Connection test for the MCP servers.
  *
  *   npm run connection-test -- kite                      sign in, list tools
- *   npm run connection-test -- tickertape                sign in, list tools
+ *   npm run connection-test -- indmoney                  sign in, list tools
+ *   npm run connection-test -- groww                     sign in, list tools
  *   npm run connection-test -- kite call <tool> '<json>' call one tool, print a redacted result
  *   npm run connection-test -- kite call <tool> '<json>' --save <fixture-name>
  *
@@ -33,22 +34,46 @@ interface SourceConfig {
   scope?: string;
   /** Scopes that must never be requested or granted. */
   forbiddenScopes: string[];
+  /** How the app identifies itself when exchanging tokens. Default: public client, no secret. */
+  clientAuth?: 'none' | 'client_secret_post' | 'client_secret_basic';
+  /** Default: authorization code with refresh. */
+  grantTypes?: string[];
+  /** The return address, for a provider that accepts only its own. Default: this script's port. */
+  redirectUrl?: string;
 }
 
 const SOURCES: Record<string, SourceConfig> = {
   kite: { url: 'https://mcp.kite.trade/mcp', forbiddenScopes: [] },
-  tickertape: {
-    url: 'https://mcp.tickertape.in/mcp',
-    scope: 'portfolio market_data',
-    forbiddenScopes: ['trade'],
+  indmoney: {
+    url: 'https://mcp.indmoney.com/mcp',
+    scope: 'portfolio:read market:read',
+    forbiddenScopes: ['insights:write'],
+    // Its token endpoint does not accept public clients.
+    clientAuth: 'client_secret_post',
+  },
+  groww: {
+    // The address without the trailing slash only redirects here.
+    url: 'https://mcp.groww.in/mcp/',
+    forbiddenScopes: [],
+    // Both as its authorization server advertises: no public clients, no refresh tokens.
+    clientAuth: 'client_secret_basic',
+    grantTypes: ['authorization_code'],
+    // The only return address Groww accepts for apps on a computer.
+    redirectUrl: 'http://localhost:52155/oauth/callback',
   },
 };
 
 const DATA_DIR = join(homedir(), 'Library', 'Application Support', 'portfolio-tracker');
 const CRED_FILE = join(DATA_DIR, 'connection-test-credentials.json');
 
+function redirectUrlFor(source: string, cfg: SourceConfig): string {
+  return cfg.redirectUrl ?? `http://127.0.0.1:${PORT}/auth/${source}/callback`;
+}
+
 interface StoredCreds {
   client?: OAuthClientInformationMixed;
+  /** The return address `client` was registered with. */
+  redirectUrl?: string;
   tokens?: OAuthTokens;
   tokensSavedAt?: string;
   verifier?: string;
@@ -56,7 +81,9 @@ interface StoredCreds {
 
 function loadAll(): Record<string, StoredCreds> {
   if (!existsSync(CRED_FILE)) return {};
-  return JSON.parse(readFileSync(CRED_FILE, 'utf8')) as Record<string, StoredCreds>;
+  const all = JSON.parse(readFileSync(CRED_FILE, 'utf8')) as Record<string, StoredCreds>;
+  // Sign-ins for sources no longer used are dropped at the next save.
+  return Object.fromEntries(Object.entries(all).filter(([source]) => source in SOURCES));
 }
 
 function saveAll(all: Record<string, StoredCreds>): void {
@@ -72,13 +99,13 @@ function update(source: string, patch: Partial<StoredCreds>): void {
 }
 
 function makeProvider(source: string, cfg: SourceConfig): OAuthClientProvider {
-  const redirectUrl = `http://127.0.0.1:${PORT}/auth/${source}/callback`;
+  const redirectUrl = redirectUrlFor(source, cfg);
   const clientMetadata: OAuthClientMetadata = {
     client_name: 'portfolio-tracker',
     redirect_uris: [redirectUrl],
-    grant_types: ['authorization_code', 'refresh_token'],
+    grant_types: cfg.grantTypes ?? ['authorization_code', 'refresh_token'],
     response_types: ['code'],
-    token_endpoint_auth_method: 'none',
+    token_endpoint_auth_method: cfg.clientAuth ?? 'none',
     ...(cfg.scope ? { scope: cfg.scope } : {}),
   };
   return {
@@ -88,8 +115,12 @@ function makeProvider(source: string, cfg: SourceConfig): OAuthClientProvider {
     get clientMetadata() {
       return clientMetadata;
     },
-    clientInformation: () => loadAll()[source]?.client,
-    saveClientInformation: (client) => update(source, { client }),
+    clientInformation: () => {
+      const saved = loadAll()[source];
+      // A registration only works with the return address it was made for.
+      return !saved?.redirectUrl || saved.redirectUrl === redirectUrl ? saved?.client : undefined;
+    },
+    saveClientInformation: (client) => update(source, { client, redirectUrl }),
     tokens: () => loadAll()[source]?.tokens,
     saveTokens: (tokens) => update(source, { tokens, tokensSavedAt: new Date().toISOString() }),
     saveCodeVerifier: (verifier) => update(source, { verifier }),
@@ -99,8 +130,8 @@ function makeProvider(source: string, cfg: SourceConfig): OAuthClientProvider {
       return v;
     },
     redirectToAuthorization: (authorizationUrl) => {
-      // The SDK prefers the scope the server advertises, which for Tickertape
-      // includes `trade`. Force our own read-only scope onto the request.
+      // The SDK prefers the scope the server advertises, which can
+      // include write access. Force our own read-only scope onto the request.
       if (cfg.scope) authorizationUrl.searchParams.set('scope', cfg.scope);
       const requested = (authorizationUrl.searchParams.get('scope') ?? '').split(/\s+/);
       for (const bad of cfg.forbiddenScopes) {
@@ -126,11 +157,12 @@ function scopedFetch(cfg: SourceConfig): typeof fetch {
   };
 }
 
-function waitForCallback(source: string): Promise<string> {
+function waitForCallback(source: string, cfg: SourceConfig): Promise<string> {
+  const redirect = new URL(redirectUrlFor(source, cfg));
   return new Promise((resolve, reject) => {
     const server = createServer((req, res) => {
-      const url = new URL(req.url ?? '/', `http://127.0.0.1:${PORT}`);
-      if (url.pathname !== `/auth/${source}/callback`) {
+      const url = new URL(req.url ?? '/', redirect);
+      if (url.pathname !== redirect.pathname) {
         res.writeHead(404).end();
         return;
       }
@@ -146,7 +178,8 @@ function waitForCallback(source: string): Promise<string> {
       if (code) resolve(code);
       else reject(new Error(`sign-in refused: ${error ?? 'no code returned'}`));
     });
-    server.listen(PORT, '127.0.0.1');
+    server.once('error', reject);
+    server.listen(Number(redirect.port), '127.0.0.1');
     setTimeout(() => {
       server.close();
       reject(new Error('timed out after 5 minutes waiting for sign-in'));
@@ -164,7 +197,7 @@ async function connect(source: string, cfg: SourceConfig): Promise<Client> {
     await client.connect(transport);
   } catch (err) {
     if (!(err instanceof UnauthorizedError)) throw err;
-    const code = await waitForCallback(source);
+    const code = await waitForCallback(source, cfg);
     await transport.finishAuth(code);
     transport = newTransport();
     await client.connect(transport);
@@ -213,6 +246,12 @@ function redact(value: unknown, key = '', factor = 1): unknown {
         /* not JSON */
       }
     }
+    // Amounts written as text ("₹1,234.50", "12.5%"), and any figures in prose.
+    const isNumber = /^[-+−]?\s*(₹|\$|INR|USD|Rs\.?)?\s*[-+−]?[\d,]*\.?\d+\s*%?$/i.test(trimmed);
+    const isProse = trimmed.length > 80 || trimmed.includes('\n');
+    if ((isNumber && (!MARKET_KEY.test(key) || PERSONAL_NUM_KEY.test(key))) || isProse) {
+      return value.replace(/\d/g, () => String(1 + Math.floor(Math.random() * 9)));
+    }
     return value;
   }
   if (typeof value === 'number') {
@@ -232,7 +271,7 @@ async function main(): Promise<void> {
   const [source, mode, toolName, argJson, ...rest] = process.argv.slice(2);
   const cfg = source ? SOURCES[source] : undefined;
   if (!source || !cfg) {
-    console.error('usage: connection-test <kite|tickertape> [call <tool> <json-args> [--save <name>]]');
+    console.error('usage: connection-test <kite|indmoney|groww> [call <tool> <json-args> [--save <name>]]');
     process.exit(2);
   }
 

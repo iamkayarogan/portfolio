@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { openDb } from '../src/db.js';
 import {
   DepositValidationError,
+  depositMaturityValue,
   depositValue,
   validateDeposit,
   valueDeposit,
@@ -22,22 +23,19 @@ const fd = (over: Partial<DepositTerms> = {}): DepositTerms => ({
   ...over,
 });
 
-describe('accrued value', () => {
-  test('Rs 1,00,000 at 8% compounded quarterly is Rs 1,08,243.22 after one year', () => {
-    expect(depositValue(fd(), '2026-01-01')).toBeCloseTo(108_243.22, 2);
+describe('current value', () => {
+  test('Rs 1,00,000 at 8% quarterly is worth Rs 1,00,000 one year into a two-year term', () => {
+    expect(depositValue(fd(), '2026-01-01')).toBe(100_000);
   });
 
-  test.each([
-    ['monthly', 108_299.95],
-    ['half_yearly', 108_160.0],
-    ['yearly', 108_000.0],
-  ] as const)('%s compounding after one year', (interestType, expected) => {
-    expect(depositValue(fd({ interestType }), '2026-01-01')).toBeCloseTo(expected, 2);
+  test('on the maturity date of a one-year term it is worth Rs 1,08,243.22', () => {
+    expect(depositValue(fd({ maturityDate: '2026-01-01' }), '2026-01-01')).toBeCloseTo(108_243.22, 2);
   });
 
-  test('part-year growth uses actual days over 365', () => {
-    const expected = 100_000 * 1.02 ** (4 * (73 / 365));
-    expect(depositValue(fd(), '2025-03-15')).toBeCloseTo(expected, 6);
+  test('no interest is counted on any day before maturity', () => {
+    for (const date of ['2025-01-01', '2025-06-30', '2026-12-31']) {
+      expect(depositValue(fd(), date)).toBe(100_000);
+    }
   });
 
   test('interest paid out: value equals principal at every date', () => {
@@ -51,27 +49,48 @@ describe('accrued value', () => {
   });
 });
 
-describe('maturity', () => {
-  test('before maturity: reports maturity value and days remaining', () => {
-    const v = valueDeposit({ id: 1, ...fd({ maturityDate: '2026-01-01' }) }, '2025-12-02');
-    expect(v.maturityValue).toBeCloseTo(108_243.22, 2);
-    expect(v.daysToMaturity).toBe(30);
-    expect(v.matured).toBe(false);
-    expect(v.accruedInterest).toBeCloseTo(v.value - 100_000, 6);
-    expect(v.dayChange).toBeGreaterThan(0);
+describe('maturity value', () => {
+  test.each([
+    ['monthly', 108_299.95],
+    ['quarterly', 108_243.22],
+    ['half_yearly', 108_160.0],
+    ['yearly', 108_000.0],
+    ['payout', 100_000.0],
+  ] as const)('%s over a one-year term', (interestType, expected) => {
+    expect(depositMaturityValue(fd({ interestType, maturityDate: '2026-01-01' }))).toBeCloseTo(expected, 2);
   });
 
-  test('after maturity: value stops at the maturity value and it is marked matured', () => {
-    const v = valueDeposit({ id: 1, ...fd({ maturityDate: '2026-01-01' }) }, '2026-08-15');
-    expect(v.value).toBeCloseTo(108_243.22, 2);
+  test('a part-year term uses actual days over 365', () => {
+    const expected = 100_000 * 1.02 ** (4 * (73 / 365));
+    expect(depositMaturityValue(fd({ maturityDate: '2025-03-15' }))).toBeCloseTo(expected, 6);
+  });
+});
+
+describe('maturity', () => {
+  const oneYear = { id: 1, ...fd({ maturityDate: '2026-01-01' }) };
+
+  test('before maturity: reports maturity value and days remaining, counts no interest', () => {
+    const v = valueDeposit(oneYear, '2025-12-02');
+    expect(v.maturityValue).toBeCloseTo(108_243.22, 2);
+    expect(v.daysToMaturity).toBe(30);
+    expect(v).toMatchObject({ value: 100_000, accruedInterest: 0, dayChange: 0, matured: false });
+  });
+
+  test('on the maturity date: value becomes the maturity value, it is marked matured, and the interest is the day change', () => {
+    const v = valueDeposit(oneYear, '2026-01-01');
+    expect(v.value).toBe(v.maturityValue);
+    expect(v.matured).toBe(true);
+    expect(v.daysToMaturity).toBe(0);
+    expect(v.dayChange).toBeCloseTo(8_243.22, 2);
+    expect(v.accruedInterest).toBeCloseTo(8_243.22, 2);
+  });
+
+  test('after maturity: value stays at the maturity value, still marked matured, no further change', () => {
+    const v = valueDeposit(oneYear, '2026-08-15');
     expect(v.value).toBe(v.maturityValue);
     expect(v.matured).toBe(true);
     expect(v.dayChange).toBe(0);
     expect(v.daysToMaturity).toBeLessThan(0);
-  });
-
-  test('on the maturity date itself it is not yet marked matured', () => {
-    expect(valueDeposit({ id: 1, ...fd({ maturityDate: '2026-01-01' }) }, '2026-01-01').matured).toBe(false);
   });
 });
 
@@ -116,15 +135,26 @@ describe('storage', () => {
     expect(new Repo(openDb(db)).deposits()).toEqual([saved]);
   });
 
-  test('edit recomputes value; delete removes it from net worth', () => {
+  test('edit recomputes the maturity value; delete removes it from net worth', () => {
     const h = harness({ now: () => new Date('2026-01-01T06:00:00Z') });
     const d = h.repo.addDeposit(fd());
-    expect(h.tracker.state().valuation.totals.netWorth).toBeCloseTo(108_243.22, 2);
+    const before = h.tracker.state().valuation;
+    expect(before.totals).toMatchObject({ netWorth: 100_000, invested: 100_000, pnl: 0, dayChange: 0 });
+    expect(before.deposits[0]!.maturityValue).toBeCloseTo(117_165.94, 2);
     h.repo.updateDeposit(d.id, fd({ ratePct: 4 }));
-    expect(h.tracker.state().valuation.totals.netWorth).toBeCloseTo(104_060.4, 2);
+    expect(h.tracker.state().valuation.deposits[0]!.maturityValue).toBeCloseTo(108_285.67, 2);
     expect(h.repo.deleteDeposit(d.id)).toBe(true);
     expect(h.tracker.state().valuation.totals.netWorth).toBe(0);
     expect(h.repo.updateDeposit(999, fd())).toBeNull();
+  });
+
+  test('a matured deposit counts its interest in net worth and profit', () => {
+    const h = harness({ now: () => new Date('2026-01-01T06:00:00Z') });
+    h.repo.addDeposit(fd({ maturityDate: '2026-01-01' }));
+    const { totals } = h.tracker.state().valuation;
+    expect(totals.netWorth).toBeCloseTo(108_243.22, 2);
+    expect(totals.pnl).toBeCloseTo(8_243.22, 2);
+    expect(totals.dayChange).toBeCloseTo(8_243.22, 2);
   });
 
   test('deposits work with no source connected', () => {
@@ -134,6 +164,6 @@ describe('storage', () => {
     expect(state.sources.every((s) => s.state === 'disconnected')).toBe(true);
     expect(state.valuation.deposits).toHaveLength(1);
     expect(state.valuation.totals.incomplete).toBe(false);
-    expect(h.kite.holdingsCalls + h.tickertape.holdingsCalls).toBe(0);
+    expect(h.kite.holdingsCalls + h.indmoney.holdingsCalls).toBe(0);
   });
 });

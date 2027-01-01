@@ -92,7 +92,7 @@ The dashboard SHALL show, for each source, whether it is connected, needs sign-i
 - **THEN** the net worth figure is marked as incomplete and names what is missing
 
 ### Requirement: First-run state
-With no sources connected and no deposits recorded, the dashboard SHALL explain how to begin and offer controls to connect Zerodha, connect Tickertape, and add a fixed deposit.
+With no sources connected and no deposits recorded, the dashboard SHALL explain how to begin and offer controls to connect Zerodha, connect INDmoney, and add a fixed deposit.
 
 #### Scenario: Fresh install
 - **WHEN** the dashboard is opened for the first time

@@ -1,4 +1,5 @@
 import { when } from '../format';
+import { ConfirmButton } from './ConfirmButton';
 import type { SourceId, SourceInfo } from '../types';
 
 const STATE_TEXT: Record<SourceInfo['state'], string> = {
@@ -59,9 +60,11 @@ export function Sources({ sources, pricesUpdatedAt, refreshing, signInError, onR
                 </a>
               )}
               {s.state !== 'disconnected' && (
-                <button type="button" onClick={() => onDisconnect(s.source)}>
-                  Disconnect
-                </button>
+                <ConfirmButton
+                  label="Disconnect"
+                  question={`Disconnect ${s.label}? Its holdings will be removed from the tracker.`}
+                  onConfirm={() => onDisconnect(s.source)}
+                />
               )}
             </div>
           </li>

@@ -38,16 +38,6 @@ export function jsonPayload(result: ToolResult, what: string): unknown {
   }
 }
 
-/** Parses simple comma-separated text with a header row into records. */
-export function parseCsv(text: string): Record<string, string>[] {
-  const lines = text.trim().split(/\r?\n/).filter(Boolean);
-  const header = lines.shift()?.split(',').map((h) => h.trim()) ?? [];
-  return lines.map((line) => {
-    const cells = line.split(',');
-    return Object.fromEntries(header.map((h, i) => [h, (cells[i] ?? '').trim()]));
-  });
-}
-
 const DEBT_WORDS = /\b(LIQUID|DEBT|GILT|BOND|OVERNIGHT|MONEY MARKET|SHORT DURATION|LOW DURATION|CORPORATE|BANKING (AND|&) PSU|CREDIT RISK|G-?SEC|TREASURY)\b|LIQUIDBEES|LIQUIDCASE/i;
 const OTHER_WORDS = /\b(GOLD|SILVER|COMMODIT\w*)\b|GOLDBEES|SILVERBEES|GOLDCASE/i;
 

@@ -12,7 +12,7 @@ export interface SourceStatus {
 }
 
 export interface StoredQuote extends Quote {
-  /** Which source or service supplied it: a source id, or `fx`. */
+  /** Which source or service supplied it: a source id, `amfi` or `fx`. */
   source: string;
   fetchedAt: string;
   stale: boolean;
@@ -36,12 +36,12 @@ export class Repo {
   /** Replaces a source's holdings atomically: rows no longer returned disappear. */
   replaceHoldings(source: SourceId, holdings: Holding[]): void {
     const insert = this.db.prepare(
-      `INSERT INTO holdings (source, instrument_key, name, asset_type, quantity, average_price, currency, class_hint)
-       VALUES (@source, @instrumentKey, @name, @assetType, @quantity, @averagePrice, @currency, @classHint)`,
+      `INSERT INTO holdings (source, instrument_key, name, asset_type, quantity, average_price, currency, class_hint, invested_inr)
+       VALUES (@source, @instrumentKey, @name, @assetType, @quantity, @averagePrice, @currency, @classHint, @investedInr)`,
     );
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM holdings WHERE source = ?').run(source);
-      for (const h of holdings) insert.run({ ...h, source });
+      for (const h of holdings) insert.run({ ...h, source, investedInr: h.investedInr ?? null });
     })();
   }
 
@@ -65,6 +65,7 @@ export class Repo {
       averagePrice: r.average_price as number,
       currency: r.currency as Currency,
       classHint: (r.class_hint as AssetClass | null) ?? null,
+      investedInr: (r.invested_inr as number | null) ?? null,
     }));
   }
 
@@ -119,28 +120,19 @@ export class Repo {
 
   // ---- quotes ----
 
-  /**
-   * Stores fresh quotes. Where a source gives no previous close (fund NAVs),
-   * the previous value is tracked here: when the price changes, the old price
-   * becomes the previous close.
-   */
+  /** Stores fresh quotes, replacing what was held for the same instruments. */
   saveQuotes(source: string, quotes: Quote[], now: Date): void {
-    const existing = this.db.prepare('SELECT price, previous_close FROM quotes WHERE instrument_key = ?');
     const upsert = this.db.prepare(
-      `INSERT INTO quotes (instrument_key, source, price, previous_close, currency, fetched_at, stale)
-       VALUES (@instrumentKey, @source, @price, @previousClose, @currency, @fetchedAt, 0)
+      `INSERT INTO quotes (instrument_key, source, price, previous_close, currency, fetched_at, stale, nav_date, previous_nav_date)
+       VALUES (@instrumentKey, @source, @price, @previousClose, @currency, @fetchedAt, 0, @navDate, @previousNavDate)
        ON CONFLICT(instrument_key) DO UPDATE SET
          source = excluded.source, price = excluded.price, previous_close = excluded.previous_close,
-         currency = excluded.currency, fetched_at = excluded.fetched_at, stale = 0`,
+         currency = excluded.currency, fetched_at = excluded.fetched_at, stale = 0,
+         nav_date = excluded.nav_date, previous_nav_date = excluded.previous_nav_date`,
     );
     this.db.transaction(() => {
       for (const q of quotes) {
-        let previousClose = q.previousClose;
-        if (previousClose === null) {
-          const old = existing.get(q.instrumentKey) as { price: number; previous_close: number | null } | undefined;
-          if (old) previousClose = old.price !== q.price ? old.price : old.previous_close;
-        }
-        upsert.run({ ...q, previousClose, source, fetchedAt: now.toISOString() });
+        upsert.run({ navDate: null, previousNavDate: null, ...q, source, fetchedAt: now.toISOString() });
       }
     })();
   }
@@ -169,6 +161,8 @@ export class Repo {
           currency: r.currency as Currency,
           fetchedAt: r.fetched_at as string,
           stale: r.stale === 1,
+          navDate: (r.nav_date as string | null) ?? null,
+          previousNavDate: (r.previous_nav_date as string | null) ?? null,
         },
       ]),
     );

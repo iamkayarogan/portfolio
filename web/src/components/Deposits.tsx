@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { day, inr } from '../format';
+import { ConfirmButton } from './ConfirmButton';
 import { ApiError, type DepositInput, type DepositRow, type InterestType } from '../types';
 
 const INTEREST_LABELS: Record<InterestType, string> = {
@@ -41,21 +42,58 @@ interface FormProps {
   onCancel: () => void;
 }
 
+type FieldErrors = Partial<Record<keyof Draft, string>>;
+
+/** Checks the form before it is sent, so each problem can be shown beside its own field. */
+function validate(d: Draft): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!d.bank.trim()) errors.bank = "Enter the bank's name.";
+  const principal = Number(d.principal);
+  if (d.principal.trim() === '' || !Number.isFinite(principal) || principal <= 0) {
+    errors.principal = 'Enter a principal above zero.';
+  }
+  const rate = Number(d.ratePct);
+  if (d.ratePct.trim() === '' || !Number.isFinite(rate) || rate < 0) {
+    errors.ratePct = 'Enter an interest rate of zero or more.';
+  }
+  if (!d.startDate) errors.startDate = 'Enter the start date.';
+  if (!d.maturityDate) errors.maturityDate = 'Enter the maturity date.';
+  else if (d.startDate && d.maturityDate <= d.startDate) {
+    errors.maturityDate = 'The maturity date must be after the start date.';
+  }
+  return errors;
+}
+
 function DepositForm({ initial, submitLabel, onSubmit, onCancel }: FormProps) {
+  const uid = useId();
+  const form = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(initial);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<{ field?: string; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [focusFirstInvalid, setFocusFirstInvalid] = useState(0);
+
+  useEffect(() => {
+    if (focusFirstInvalid) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [focusFirstInvalid]);
 
   const set = (key: keyof Draft) => (e: { target: { value: string } }) =>
     setDraft((d) => ({ ...d, [key]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError(null);
+    const problems = validate(draft);
+    setFieldErrors(problems);
+    if (Object.keys(problems).length > 0) {
+      setFocusFirstInvalid((n) => n + 1);
+      return;
+    }
+    setSaving(true);
     try {
       await onSubmit({
         ...draft,
+        bank: draft.bank.trim(),
         label: draft.label.trim() || null,
         principal: Number(draft.principal),
         ratePct: Number(draft.ratePct),
@@ -70,44 +108,46 @@ function DepositForm({ initial, submitLabel, onSubmit, onCancel }: FormProps) {
     }
   }
 
-  const invalid = (field: string) => (error?.field === field ? { 'aria-invalid': true as const } : {});
+  /** Wiring shared by every input: its id, and its error state and message when it has one. */
+  const control = (key: keyof Draft) => ({
+    id: `${uid}-${key}`,
+    value: draft[key],
+    onChange: set(key),
+    'aria-invalid': fieldErrors[key] || error?.field === key ? (true as const) : undefined,
+    'aria-describedby': fieldErrors[key] ? `${uid}-${key}-error` : undefined,
+  });
+
+  const field = (key: keyof Draft, label: string, input: ReactNode) => (
+    <div className="field">
+      <label htmlFor={`${uid}-${key}`}>{label}</label>
+      {input}
+      {fieldErrors[key] && (
+        <span className="field-error" id={`${uid}-${key}-error`}>
+          {fieldErrors[key]}
+        </span>
+      )}
+    </div>
+  );
 
   return (
-    <form className="deposit-form" onSubmit={submit} aria-label={submitLabel}>
-      <label>
-        Bank
-        <input value={draft.bank} onChange={set('bank')} required {...invalid('bank')} />
-      </label>
-      <label>
-        Label (optional)
-        <input value={draft.label} onChange={set('label')} />
-      </label>
-      <label>
-        Principal (₹)
-        <input type="number" step="any" value={draft.principal} onChange={set('principal')} required {...invalid('principal')} />
-      </label>
-      <label>
-        Interest rate (% a year)
-        <input type="number" step="any" value={draft.ratePct} onChange={set('ratePct')} required {...invalid('ratePct')} />
-      </label>
-      <label>
-        Start date
-        <input type="date" value={draft.startDate} onChange={set('startDate')} required {...invalid('startDate')} />
-      </label>
-      <label>
-        Maturity date
-        <input type="date" value={draft.maturityDate} onChange={set('maturityDate')} required {...invalid('maturityDate')} />
-      </label>
-      <label>
-        Interest
-        <select value={draft.interestType} onChange={set('interestType')}>
+    <form ref={form} className="deposit-form" onSubmit={submit} aria-label={submitLabel} noValidate>
+      {field('bank', 'Bank', <input {...control('bank')} required />)}
+      {field('label', 'Label (optional)', <input {...control('label')} />)}
+      {field('principal', 'Principal (₹)', <input type="number" step="any" {...control('principal')} required />)}
+      {field('ratePct', 'Interest rate (% a year)', <input type="number" step="any" {...control('ratePct')} required />)}
+      {field('startDate', 'Start date', <input type="date" {...control('startDate')} required />)}
+      {field('maturityDate', 'Maturity date', <input type="date" {...control('maturityDate')} required />)}
+      {field(
+        'interestType',
+        'Interest',
+        <select {...control('interestType')}>
           {Object.entries(INTEREST_LABELS).map(([key, label]) => (
             <option key={key} value={key}>
               {label}
             </option>
           ))}
-        </select>
-      </label>
+        </select>,
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error.message}
@@ -127,16 +167,23 @@ function DepositForm({ initial, submitLabel, onSubmit, onCancel }: FormProps) {
 
 interface Props {
   deposits: DepositRow[];
+  /** Free-text filter from the search field. */
+  query?: string;
   onAdd: (input: DepositInput) => Promise<unknown>;
   onUpdate: (id: number, input: DepositInput) => Promise<unknown>;
   onDelete: (id: number) => Promise<unknown>;
   /** Opens the add form straight away (used by the first-run screen). */
   startAdding?: boolean;
-  confirm?: (message: string) => boolean;
+  /** Empties the search field; offered when a search matches nothing. */
+  onClearSearch?: () => void;
 }
 
-export function Deposits({ deposits, onAdd, onUpdate, onDelete, startAdding = false, confirm = window.confirm }: Props) {
+export function Deposits({ deposits: all, query = '', onAdd, onUpdate, onDelete, startAdding = false, onClearSearch }: Props) {
   const [editing, setEditing] = useState<number | 'new' | null>(startAdding ? 'new' : null);
+  const needle = query.trim().toLowerCase();
+  const deposits = needle
+    ? all.filter((d) => d.bank.toLowerCase().includes(needle) || (d.label ?? '').toLowerCase().includes(needle))
+    : all;
 
   return (
     <section aria-labelledby="deposits-heading">
@@ -161,28 +208,42 @@ export function Deposits({ deposits, onAdd, onUpdate, onDelete, startAdding = fa
         />
       )}
 
+      {needle !== '' && deposits.length > 0 && (
+        <p className="count" data-testid="deposits-count">
+          Showing {deposits.length} of {all.length} deposits
+        </p>
+      )}
       {deposits.length === 0 ? (
-        editing === null && <p className="empty">No fixed deposits recorded.</p>
+        editing === null && (
+          <p className="empty">
+            {all.length === 0 ? 'No fixed deposits recorded.' : 'No deposits match your search.'}
+            {all.length > 0 && onClearSearch && (
+              <button type="button" className="link-button" onClick={onClearSearch}>
+                Clear search
+              </button>
+            )}
+          </p>
+        )
       ) : (
         <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Bank</th>
-                <th scope="col" className="num">Principal</th>
-                <th scope="col" className="num">Rate</th>
-                <th scope="col" className="num">Value today</th>
-                <th scope="col">Matures</th>
-                <th scope="col" className="num">Maturity value</th>
-                <th scope="col" className="num">Days left</th>
-                <th scope="col"><span className="visually-hidden">Actions</span></th>
+          <table role="table" aria-labelledby="deposits-heading">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Bank</th>
+                <th scope="col" role="columnheader" className="num">Principal</th>
+                <th scope="col" role="columnheader" className="num">Rate</th>
+                <th scope="col" role="columnheader" className="num">Value today</th>
+                <th scope="col" role="columnheader">Matures</th>
+                <th scope="col" role="columnheader" className="num">Maturity value</th>
+                <th scope="col" role="columnheader" className="num">Days left</th>
+                <th scope="col" role="columnheader"><span className="visually-hidden">Actions</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {deposits.map((d) =>
                 editing === d.id ? (
-                  <tr key={d.id}>
-                    <td colSpan={8}>
+                  <tr key={d.id} role="row">
+                    <td colSpan={8} role="cell">
                       <DepositForm
                         initial={toDraft(d)}
                         submitLabel="Save changes"
@@ -197,10 +258,11 @@ export function Deposits({ deposits, onAdd, onUpdate, onDelete, startAdding = fa
                 ) : (
                   <tr
                     key={d.id}
+                    role="row"
                     data-testid="deposit-row"
                     className={d.matured ? 'matured' : d.daysToMaturity <= MATURING_SOON_DAYS ? 'soon' : ''}
                   >
-                    <th scope="row">
+                    <th scope="row" role="rowheader">
                       {d.bank}
                       {d.label && <span className="sub">{d.label}</span>}
                       {d.matured && <span className="badge warn">Matured</span>}
@@ -208,28 +270,25 @@ export function Deposits({ deposits, onAdd, onUpdate, onDelete, startAdding = fa
                         <span className="badge soon">Maturing soon</span>
                       )}
                     </th>
-                    <td className="num">{inr(d.principal)}</td>
-                    <td className="num">
+                    <td role="cell" data-label="Principal" className="num">{inr(d.principal)}</td>
+                    <td role="cell" data-label="Rate" className="num">
                       {d.ratePct}%<span className="sub">{INTEREST_LABELS[d.interestType]}</span>
                     </td>
-                    <td className="num">{inr(d.value)}</td>
-                    <td>{day(d.maturityDate)}</td>
-                    <td className="num">{inr(d.maturityValue)}</td>
-                    <td className="num">{d.matured ? '—' : d.daysToMaturity}</td>
-                    <td className="actions">
+                    <td role="cell" data-label="Value today" className="num">{inr(d.value)}</td>
+                    <td role="cell" data-label="Matures">{day(d.maturityDate)}</td>
+                    <td role="cell" data-label="Maturity value" className="num">{inr(d.maturityValue)}</td>
+                    <td role="cell" data-label="Days left" className="num">{d.matured ? '—' : d.daysToMaturity}</td>
+                    <td role="cell" className="actions">
                       <button type="button" onClick={() => setEditing(d.id)} aria-label={`Edit ${d.bank} deposit`}>
                         Edit
                       </button>
-                      <button
-                        type="button"
+                      <ConfirmButton
+                        label="Delete"
+                        ariaLabel={`Delete ${d.bank} deposit`}
                         className="danger"
-                        aria-label={`Delete ${d.bank} deposit`}
-                        onClick={() => {
-                          if (confirm(`Delete the ${d.bank} deposit of ${inr(d.principal)}?`)) void onDelete(d.id);
-                        }}
-                      >
-                        Delete
-                      </button>
+                        question={`Delete the ${d.bank} deposit of ${inr(d.principal)}?`}
+                        onConfirm={() => void onDelete(d.id)}
+                      />
                     </td>
                   </tr>
                 ),

@@ -7,7 +7,7 @@ Run on 2026-12-31 against the built app (`npm run build`, then the `npm start` c
 - Connected Zerodha and Tickertape through the dashboard's own sign-in routes. Both reached "connected".
 - Granted scopes as stored: Zerodha `default`; Tickertape `portfolio market_data` (no `trade`), with a refresh token.
 - Zerodha synced 2 holdings, both mutual funds, both priced. Tickertape synced 0 holdings.
-- Added one fixed deposit (Rs 1,00,000 at 8%, quarterly, started one year earlier). Its value came out at Rs 1,08,243.22, matching the spec.
+- Added one fixed deposit (Rs 1,00,000 at 8%, quarterly, started one year earlier). Its value came out at Rs 1,08,243.22, matching the spec as it then stood (daily accrual). The rule has since changed to principal until maturity.
 - Net worth equalled the sum of the Indian, US and fixed-deposit parts to the paisa. All three allocation splits totalled 100%.
 - A snapshot for the day was recorded. The test deposit was then deleted, and the snapshot was replaced by the valuation without it.
 
@@ -30,3 +30,5 @@ Checked from the same machine by addressing the server through the Mac's own net
 ## 9.5 Validation and tests
 
 `openspec validate add-portfolio-tracker --strict` passes. The full suite passes: 177 tests in 10 files.
+
+**Later change:** this check was made while Tickertape was the US source. INDmoney replaced it on 31 December 2026; see section 10 of `tasks.md`.

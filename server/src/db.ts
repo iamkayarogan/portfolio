@@ -52,6 +52,23 @@ const MIGRATIONS: string[] = [
     by_asset_type   TEXT NOT NULL
   );
   `,
+  // Fund NAVs now come from AMFI with dates. Previous NAVs stored before this
+  // were guesses with no date, so they are dropped.
+  `
+  ALTER TABLE quotes ADD COLUMN nav_date TEXT;
+  ALTER TABLE quotes ADD COLUMN previous_nav_date TEXT;
+  UPDATE quotes SET previous_close = NULL WHERE instrument_key LIKE 'MF:%';
+  `,
+  // INDmoney replaced Tickertape. Recorded history stays.
+  `
+  DELETE FROM holdings WHERE source = 'tickertape';
+  DELETE FROM quotes WHERE source = 'tickertape';
+  DELETE FROM source_status WHERE source = 'tickertape';
+  `,
+  // Rupees paid for a US holding, so that profit counts exchange-rate changes.
+  `
+  ALTER TABLE holdings ADD COLUMN invested_inr REAL;
+  `,
 ];
 
 export function migrate(db: Db): void {

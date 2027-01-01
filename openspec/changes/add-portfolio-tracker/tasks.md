@@ -35,14 +35,15 @@
 
 ## 5. Fixed deposits
 
-- [x] 5.1 Implement the accrued-value and maturity functions (compounding monthly, quarterly, half-yearly, yearly, and paid-out; actual/365; capped at maturity); verify unit tests including Rs 1,00,000 at 8% quarterly for one year giving Rs 1,08,243.22, a future start date, and a deposit past maturity
+- [x] 5.1 Implement the deposit value and maturity functions: current value is principal before the maturity date and maturity value from it; maturity value compounds monthly, quarterly, half-yearly or yearly over the full term on actual/365; paid-out deposits stay at principal; matured from the maturity date. Verify unit tests including Rs 1,00,000 at 8% quarterly worth Rs 1,00,000 one year into a two-year term and Rs 1,08,243.22 on the maturity date of a one-year term, a future start date, and a deposit past maturity
 - [x] 5.2 Implement create, read, update and delete for deposits with validation of dates, principal and rate; verify API tests for a valid deposit and each rejected input in the spec
 - [x] 5.3 Verify with a test that deposits persist across a restart and work with no source connected
+- [x] 5.4 Update the valuation, API and dashboard tests for the principal-until-maturity rule (zero profit and zero day change before maturity, the interest landing on the maturity date), and verify the full suite passes
 
 ## 6. Portfolio valuation
 
 - [x] 6.1 Implement the quote store and price refresh for connected sources, keeping price, previous close, currency and fetch time; verify tests that a failed refresh keeps the earlier price and its time
-- [x] 6.2 If task 2.4 found mutual fund NAVs missing from Kite MCP, implement the AMFI NAV adapter matched by ISIN; verify against a saved sample of the NAV file. If not needed, mark this task done with a note saying so. **Not needed: Kite MCP returns each fund's latest NAV (design decision 9).**
+- [x] 6.2 If task 2.4 found mutual fund NAVs missing from Kite MCP, implement the AMFI NAV adapter matched by ISIN; verify against a saved sample of the NAV file. If not needed, mark this task done with a note saying so. **First marked not needed because Kite MCP returns a NAV; done later, once those NAVs proved to be undated and days old (design decision 9).**
 - [x] 6.3 Implement the USD/INR rate source chosen in task 2.4 behind its own adapter; verify a test that an unavailable rate falls back to the last rate obtained and is marked stale
 - [x] 6.4 Implement valuation as a pure function returning per-holding value, invested amount, profit and loss, day change, net worth, and stale and incomplete flags; verify unit tests for every numeric scenario in the `portfolio-valuation` spec, including the US ETF conversion (10 units at $50 and a rate of 85 giving Rs 42,500) and the empty portfolio
 - [x] 6.5 Implement allocation by asset type, geography and class with default class assignment; verify tests that each split totals 100% and defaults match the spec
@@ -66,6 +67,8 @@
 - [x] 8.7 Build the net worth history chart with the four period choices, gaps left undrawn and the "too little history" message; verify component tests for a period change, a gap and fewer than two snapshots
 - [x] 8.8 Build the source status area (connected, needs sign-in, failing; last sync time; price update time; connect, sign-in, disconnect and refresh controls) and stale markers on affected figures; verify component tests for the "Zerodha needs sign-in" and "Net worth incomplete" scenarios
 - [x] 8.9 Build the first-run state with the three starting actions; verify a component test with no sources and no deposits
+- [x] 8.10 Restyle the dashboard to the user's design brief: dark gradient hero holding the navbar (logo, search with rotating placeholder and "/" shortcut, links, More and Accounts menus) and the net worth summary beside an inline SVG graphic of the three sources flowing into the tracker; pill tabs switching between holdings, allocation, fixed deposits, history and accounts inside a light panel; numbered steps on first run; reduced-motion and narrow-screen handling. Verify component tests for tab switching, search filtering and the "/" shortcut, and screenshots at 1440px and 480px against made-up data
+- [x] 8.11 Apply the user's text and colour style without changing layout or content: bundled Open Sans with tabular figures, the grey text and white surface tokens, gain and loss colours on the numbers only, summary numbers with smaller paise and percentage badges, 11px muted table headers, 13px cells, 10px day change cells and a shaded profit / loss column; no gradients or heavy shadows. Verify the component tests and a screenshot against made-up data
 
 ## 9. End-to-end check
 
@@ -74,4 +77,19 @@
 - [x] 9.3 From a second device on the same network, confirm the dashboard address refuses the connection
 - [x] 9.4 Confirm no order-related tool was called at any point by searching the server log for refused or unexpected tool names, and confirm no token or holdings file is inside the repository with `git status --ignored`
 - [x] 9.5 Run `openspec validate add-portfolio-tracker --strict` and the full test suite; verify both pass
-- [ ] 9.6 Once the Zerodha account holds a stock or ETF and the Tickertape account holds a US ETF, sync and confirm they appear with correct type, quantity, price and rupee value, proving the hand-written fixture shapes (`kite-holdings.json`, `tt-useq-holdings.json`) match the live responses; replace those fixtures with redacted live samples. Added during apply because both accounts were empty of these at check time (see `end-to-end-check.md`)
+- [ ] 9.6 Once the Zerodha account holds a stock or ETF and the INDmoney account holds a US ETF, sync and confirm they appear with correct type, quantity, price and rupee value, proving the hand-written fixture shapes (`kite-holdings.json`, `ind-us-holdings.json`) match the live responses; replace those fixtures with redacted live samples. Added during apply because both accounts were empty of these at check time (see `end-to-end-check.md`) **US half confirmed on 31 December 2026: a live US ETF synced with the same fields as the sample, and its type, quantity, cost and dollar value matched INDmoney's own figures. The sample stays made up, so that the real holding is not in the repository. The Zerodha stock or ETF half is still open.**
+
+## 10. INDmoney in place of Tickertape
+
+- [x] 10.1 Extend the connection test to INDmoney MCP with the `portfolio:read` and `market:read` scopes and a client secret; verify it connects, `insights:write` is not granted, and record redacted samples
+- [x] 10.2 Implement the INDmoney adapter (US holdings in dollars, prices in batches of 10), noticing failures reported inside ordinary results; verify the contract suite and tests for an incomplete list, a missing cost, repeated tickers and unknown symbols
+- [x] 10.3 Remove Tickertape: adapter, endpoint, allowlist, fixtures and dashboard labels, with its stored holdings, prices, status and sign-in dropped at the next start and history kept; verify storage tests and the full suite
+- [x] 10.4 Connect INDmoney from the dashboard and confirm it reaches "connected"
+- [x] 10.5 Work out US profit from the rupees paid instead of the dollar cost at today's rate, falling back to the latter when unknown, and show the purchase rate in the holdings table; verify valuation, adapter, storage and table tests, and compare a live holding with INDmoney's own figure
+
+## 11. Groww
+
+- [x] 11.1 Connect to Groww's MCP server as a plain client and record its tools, sign-in rules and sample results
+- [x] 11.2 Add the Groww adapter, allowlist, sign-in relay and dashboard controls, with tests
+- [x] 11.3 Connect Groww from the dashboard at port 4700 and confirm the sign-in completes
+- [ ] 11.4 Once the Groww account holds a stock or ETF, confirm it appears with the right type, quantity, price and value, proving the hand-written `groww-holdings.json`

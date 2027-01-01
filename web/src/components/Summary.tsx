@@ -1,44 +1,69 @@
-import { direction, inr, signedInr, signedPct } from '../format';
+import { useEffect, useState } from 'react';
+import { ago, inr, when } from '../format';
 import type { Totals } from '../types';
+import { Change, Figure } from './Figures';
 
-function Change({ amount, percent }: { amount: number; percent: number | null }) {
+/** When prices were last updated, in words that keep themselves current while the page is open. */
+function Freshness({ at }: { at: string | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   return (
-    <span className={`change ${direction(Math.round(amount))}`}>
-      {signedInr(amount)} {percent !== null && <span className="muted-inline">({signedPct(percent)})</span>}
-    </span>
+    <p className="subtext small" data-testid="freshness">
+      {at === null ? (
+        'Prices have not been updated yet'
+      ) : (
+        <>
+          Prices updated{' '}
+          <time dateTime={at} title={when(at)} tabIndex={0}>
+            {ago(at, now)}
+          </time>
+        </>
+      )}
+    </p>
   );
 }
 
-export function Summary({ totals }: { totals: Totals }) {
+interface Props {
+  totals: Totals;
+  /** When prices were last fetched. Left out, no freshness line is shown. */
+  pricesUpdatedAt?: string | null;
+}
+
+/** The headline figures. Sits at the top of the side panel, on every view. */
+export function Summary({ totals, pricesUpdatedAt }: Props) {
   return (
     <section className="summary" aria-label="Net worth summary">
-      <div className="stat primary">
-        <h2>Net worth</h2>
-        <p className="figure" data-testid="net-worth">
-          {inr(totals.netWorth)}
-          {totals.incomplete && <span className="badge warn">Incomplete</span>}
-          {totals.stale && <span className="badge stale">Stale</span>}
+      <h2 className="eyebrow">Net worth</h2>
+      <p className="headline" data-testid="net-worth">
+        <Figure value={totals.netWorth} />
+        {totals.incomplete && <span className="badge warn">Incomplete</span>}
+        {totals.stale && <span className="badge stale">Stale</span>}
+      </p>
+      {totals.incomplete && (
+        <p className="subtext" role="status">
+          Leaves out {totals.missing.join(', ')}.
         </p>
-        {totals.incomplete && (
-          <p className="note warn-text" role="status">
-            Leaves out {totals.missing.join(', ')}.
-          </p>
-        )}
-      </div>
-      <div className="stat">
-        <h2>Today</h2>
-        <p className="figure small" data-testid="day-change">
-          <Change amount={totals.dayChange} percent={totals.dayChangePct} />
-        </p>
-        {totals.dayChangeIncomplete && <p className="note">Some holdings have no previous close yet.</p>}
-      </div>
-      <div className="stat">
-        <h2>Total profit / loss</h2>
-        <p className="figure small" data-testid="total-pnl">
-          <Change amount={totals.pnl} percent={totals.pnlPct} />
-        </p>
-        <p className="note">on {inr(totals.invested)} invested</p>
-      </div>
+      )}
+      <dl className="stats">
+        <div>
+          <dt>Today</dt>
+          <dd data-testid="day-change">
+            <Change amount={totals.dayChange} percent={totals.dayChangePct} />
+          </dd>
+          {totals.dayChangeIncomplete && <dd className="subtext small">Some holdings have no previous close yet.</dd>}
+        </div>
+        <div>
+          <dt>Total profit / loss</dt>
+          <dd data-testid="total-pnl">
+            <Change amount={totals.pnl} percent={totals.pnlPct} />
+          </dd>
+          <dd className="subtext small">on {inr(totals.invested)} invested</dd>
+        </div>
+      </dl>
+      {pricesUpdatedAt !== undefined && <Freshness at={pricesUpdatedAt} />}
     </section>
   );
 }

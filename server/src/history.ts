@@ -1,5 +1,5 @@
 import type { Repo, Snapshot, SourceState } from './repo.js';
-import type { SourceId } from './sources/types.js';
+import { SOURCE_IDS, type SourceId } from './sources/types.js';
 import { addDays } from './time.js';
 import type { Valuation } from './valuation.js';
 
@@ -19,8 +19,12 @@ export function recordSnapshot(
   sourceStates: Record<SourceId, SourceState>,
 ): boolean {
   if (valuation.totals.incomplete) return false;
-  // A source that was connected but is failing or signed out means stale holdings.
-  if (Object.values(sourceStates).some((s) => s === 'failing' || s === 'needs_sign_in')) return false;
+  // A source that was connected but is failing or signed out means stale holdings,
+  // unless it is known to have held nothing: then there is nothing to be stale.
+  const stale = SOURCE_IDS.filter((s) => sourceStates[s] === 'failing' || sourceStates[s] === 'needs_sign_in');
+  const knownEmpty = (s: SourceId) =>
+    repo.status(s).lastSuccessAt !== null && !valuation.holdings.some((h) => h.source === s);
+  if (!stale.every(knownEmpty)) return false;
   // Nothing to record before the user has added anything.
   if (valuation.holdings.length === 0 && valuation.deposits.length === 0) return false;
   repo.saveSnapshot({

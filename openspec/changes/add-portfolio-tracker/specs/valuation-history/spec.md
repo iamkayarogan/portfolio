@@ -30,6 +30,10 @@ The system SHALL NOT create or replace a snapshot from a valuation that is flagg
 - **THEN** no snapshot is written for that valuation
 - **AND** any existing snapshot for the day is kept
 
+#### Scenario: Signed-out source that held nothing
+- **WHEN** a source needs sign-in and its last successful sync returned no holdings
+- **THEN** the day's snapshot is still written
+
 #### Scenario: Unpriced holding
 - **WHEN** the portfolio is valued while a holding is unpriced
 - **THEN** no snapshot is written for that valuation

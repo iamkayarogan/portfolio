@@ -20,10 +20,13 @@ export const READ_ALLOWLIST: Record<SourceId, readonly AllowedOperation[]> = {
     { tool: 'mutual_funds', mode: 'holdings' },
     { tool: 'market', mode: 'ohlc' },
   ],
-  tickertape: [
-    { tool: 'pf_useq_holdings_read' },
-    { tool: 'us_quotes_get_latest_batch_read' },
-    { tool: 'pf_portfolio_value_summary_read' },
+  indmoney: [
+    { tool: 'networth_holdings' },
+    { tool: 'get_us_stocks_details' },
+  ],
+  groww: [
+    { tool: 'get_equity_portfolio_holdings' },
+    { tool: 'get_ltp' },
   ],
 };
 

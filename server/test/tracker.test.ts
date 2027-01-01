@@ -12,12 +12,12 @@ describe('syncing holdings', () => {
   test('records holdings from both connected sources', async () => {
     const h = harness();
     connect(h, 'kite');
-    connect(h, 'tickertape');
+    connect(h, 'indmoney');
     h.kite.holdings = [inr('NSE:INFY', 10, 100), inr('MF:INF1', 5, 50, { assetType: 'mutual_fund' })];
-    h.tickertape.holdings = [usd('US:QQQ', 2, 500)];
+    h.indmoney.holdings = [usd('US:QQQ', 2, 500)];
     await h.tracker.syncAll();
     expect(h.repo.holdings('kite').map((x) => x.instrumentKey).sort()).toEqual(['MF:INF1', 'NSE:INFY']);
-    expect(h.repo.holdings('tickertape')[0]).toMatchObject({ instrumentKey: 'US:QQQ', currency: 'USD', quantity: 2 });
+    expect(h.repo.holdings('indmoney')[0]).toMatchObject({ instrumentKey: 'US:QQQ', currency: 'USD', quantity: 2 });
     expect(h.repo.status('kite')).toMatchObject({ state: 'connected', lastError: null });
     expect(h.repo.status('kite').lastSuccessAt).not.toBeNull();
   });
@@ -38,8 +38,8 @@ describe('syncing holdings', () => {
     h.kite.holdings = [inr('NSE:INFY', 10, 100)];
     await h.tracker.syncAll();
     expect(h.repo.holdings()).toHaveLength(1);
-    expect(h.tickertape.holdingsCalls).toBe(0);
-    expect(h.repo.status('tickertape').state).toBe('disconnected');
+    expect(h.indmoney.holdingsCalls).toBe(0);
+    expect(h.repo.status('indmoney').state).toBe('disconnected');
   });
 
   test('an unreachable source keeps its last holdings and is marked failing', async () => {
@@ -57,15 +57,15 @@ describe('syncing holdings', () => {
   test('one source failing does not stop the other updating', async () => {
     const h = harness();
     connect(h, 'kite');
-    connect(h, 'tickertape');
+    connect(h, 'indmoney');
     h.kite.holdings = [inr('NSE:INFY', 10, 100)];
-    h.tickertape.holdings = [usd('US:QQQ', 2, 500)];
+    h.indmoney.holdings = [usd('US:QQQ', 2, 500)];
     await h.tracker.syncAll();
     h.kite.holdingsError = new Error('boom');
-    h.tickertape.holdings = [usd('US:QQQ', 3, 500)];
+    h.indmoney.holdings = [usd('US:QQQ', 3, 500)];
     await h.tracker.syncAll();
     expect(h.repo.holdings('kite')[0]!.quantity).toBe(10);
-    expect(h.repo.holdings('tickertape')[0]!.quantity).toBe(3);
+    expect(h.repo.holdings('indmoney')[0]!.quantity).toBe(3);
   });
 
   test('a failing source recovers on the next successful sync', async () => {
@@ -115,10 +115,10 @@ describe('expired sessions', () => {
   test('a renewed session is invisible: the sync just succeeds', async () => {
     // Renewal happens inside the session; the adapter call resolves normally.
     const h = harness();
-    connect(h, 'tickertape');
-    h.tickertape.holdings = [usd('US:QQQ', 2, 500)];
+    connect(h, 'indmoney');
+    h.indmoney.holdings = [usd('US:QQQ', 2, 500)];
     await h.tracker.syncAll();
-    expect(h.repo.status('tickertape').state).toBe('connected');
+    expect(h.repo.status('indmoney').state).toBe('connected');
   });
 
   test('signing in again clears the expired token and resumes syncing', async () => {
@@ -218,53 +218,26 @@ describe('prices', () => {
     expect(h.tracker.state().valuation.holdings[0]).toMatchObject({ price: 110, stale: true, priceAt: first.fetchedAt });
   });
 
-  test('a fund with no previous NAV gains one when its NAV changes', async () => {
+  test('USD/INR comes from the public daily rate', async () => {
     const h = harness();
-    connect(h, 'kite');
-    h.kite.holdings = [inr('MF:INF1', 10, 100, { assetType: 'mutual_fund' })];
-    h.kite.quotes = [{ instrumentKey: 'MF:INF1', price: 120, previousClose: null, currency: 'INR' }];
+    connect(h, 'indmoney');
+    h.indmoney.holdings = [usd('US:QQQ', 10, 40)];
+    h.indmoney.quotes = [{ instrumentKey: 'US:QQQ', price: 50, previousClose: 49, currency: 'USD' }];
     await h.tracker.syncAll();
-    await h.tracker.refreshPrices({ force: true });
-    expect(h.repo.quotes()['MF:INF1']!.previousClose).toBeNull();
-    expect(h.tracker.state().valuation.totals.dayChangeIncomplete).toBe(true);
-
-    await h.tracker.refreshPrices({ force: true }); // same NAV: nothing to learn
-    expect(h.repo.quotes()['MF:INF1']!.previousClose).toBeNull();
-
-    h.kite.quotes = [{ instrumentKey: 'MF:INF1', price: 121.5, previousClose: null, currency: 'INR' }];
-    await h.tracker.refreshPrices({ force: true });
-    expect(h.repo.quotes()['MF:INF1']).toMatchObject({ price: 121.5, previousClose: 120 });
-    expect(h.tracker.state().valuation.holdings[0]!.dayChange).toBeCloseTo(15, 6);
-  });
-
-  test('USD/INR prefers the live rate and falls back to the public one', async () => {
-    const h = harness();
-    connect(h, 'tickertape');
-    h.tickertape.holdings = [usd('US:QQQ', 10, 40)];
-    h.tickertape.quotes = [{ instrumentKey: 'US:QQQ', price: 50, previousClose: 49, currency: 'USD' }];
-    await h.tracker.syncAll();
-
-    h.fx.live = 85;
     h.fx.public = 84;
-    await h.tracker.refreshPrices({ force: true });
-    expect(h.repo.quotes()[FX_KEY]).toMatchObject({ price: 85, stale: false });
-    expect(h.fx.publicCalls).toBe(0);
-
-    h.fx.live = null;
     await h.tracker.refreshPrices({ force: true });
     expect(h.repo.quotes()[FX_KEY]).toMatchObject({ price: 84, stale: false });
   });
 
   test('an unavailable rate falls back to the last one obtained, marked stale', async () => {
     const h = harness();
-    connect(h, 'tickertape');
-    h.tickertape.holdings = [usd('US:QQQ', 10, 40)];
-    h.tickertape.quotes = [{ instrumentKey: 'US:QQQ', price: 50, previousClose: 49, currency: 'USD' }];
+    connect(h, 'indmoney');
+    h.indmoney.holdings = [usd('US:QQQ', 10, 40)];
+    h.indmoney.quotes = [{ instrumentKey: 'US:QQQ', price: 50, previousClose: 49, currency: 'USD' }];
     await h.tracker.syncAll();
-    h.fx.live = 85;
+    h.fx.public = 85;
     await h.tracker.refreshPrices({ force: true });
 
-    h.fx.live = null;
     h.fx.public = null;
     await h.tracker.refreshPrices({ force: true });
     expect(h.repo.quotes()[FX_KEY]).toMatchObject({ price: 85, stale: true });
@@ -279,7 +252,94 @@ describe('prices', () => {
     h.kite.holdings = [inr('NSE:INFY', 10, 100)];
     await h.tracker.syncAll();
     await h.tracker.refreshPrices({ force: true });
-    expect(h.fx.liveCalls + h.fx.publicCalls).toBe(0);
+    expect(h.fx.publicCalls).toBe(0);
+  });
+});
+
+describe('fund NAVs', () => {
+  const FUND = inr('MF:INF1', 10, 100, { assetType: 'mutual_fund' });
+  const KITE_NAV = { instrumentKey: 'MF:INF1', price: 125, previousClose: null, currency: 'INR' as const };
+  const NAV = { nav: 118, date: '2026-12-30', previousNav: 120, previousDate: '2026-12-29' };
+
+  async function withFund() {
+    const h = harness();
+    connect(h, 'kite');
+    h.kite.holdings = [FUND];
+    h.kite.quotes = [KITE_NAV];
+    await h.tracker.syncAll();
+    return h;
+  }
+
+  test("AMFI's NAVs and dates are used, not the broker's older NAV", async () => {
+    const h = await withFund();
+    h.amfi.navs = { INF1: NAV };
+    await h.tracker.refreshPrices({ force: true });
+    const [fund] = h.tracker.state().valuation.holdings;
+    expect(fund).toMatchObject({ price: 118, value: 1180, dayChange: -20, navDate: '2026-12-30', previousNavDate: '2026-12-29', stale: false });
+
+    // Once AMFI prices a fund, the broker is no longer asked about it.
+    const asked = h.kite.quotesCalls;
+    await h.tracker.refreshPrices({ force: true });
+    expect(h.kite.quotesCalls).toBe(asked);
+    expect(h.tracker.state().valuation.holdings[0]).toMatchObject({ price: 118, dayChange: -20 });
+  });
+
+  test("a fund AMFI does not list uses the broker's NAV, with no day's change however it moves", async () => {
+    const h = await withFund();
+    await h.tracker.refreshPrices({ force: true });
+    h.kite.quotes = [{ ...KITE_NAV, price: 130 }];
+    await h.tracker.refreshPrices({ force: true });
+    const { holdings, totals } = h.tracker.state().valuation;
+    expect(holdings[0]).toMatchObject({ price: 130, dayChange: null, navDate: null });
+    expect(totals.dayChangeIncomplete).toBe(true);
+  });
+
+  test('when AMFI cannot be reached the last NAVs stay, marked stale, and recover', async () => {
+    const h = await withFund();
+    h.amfi.navs = { INF1: NAV };
+    await h.tracker.refreshPrices({ force: true });
+    h.amfi.error = new Error('timeout');
+    await h.tracker.refreshPrices({ force: true });
+    expect(h.tracker.state().valuation.holdings[0]).toMatchObject({ price: 118, dayChange: -20, stale: true });
+    expect(h.repo.status('kite').state).toBe('connected');
+    h.amfi.error = null;
+    await h.tracker.refreshPrices({ force: true });
+    expect(h.tracker.state().valuation.holdings[0]!.stale).toBe(false);
+  });
+
+  test('NAVs refresh while the broker needs sign-in', async () => {
+    const h = await withFund();
+    h.repo.setStatus('kite', { state: 'needs_sign_in' });
+    h.amfi.navs = { INF1: NAV };
+    await h.tracker.refreshPrices({ force: true });
+    expect(h.tracker.state().valuation.holdings[0]!.price).toBe(118);
+    expect(h.kite.quotesCalls).toBe(0);
+  });
+
+  test('timed fetches are 30 minutes apart, or 5 after a failure', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-30T06:00:00Z') });
+    const h = await withFund();
+    h.amfi.navs = { INF1: NAV };
+    await h.tracker.refreshPrices();
+    vi.advanceTimersByTime(29 * 60_000);
+    await h.tracker.refreshPrices();
+    expect(h.amfi.calls).toBe(1);
+    vi.advanceTimersByTime(60_000);
+    h.amfi.historyError = 'timeout';
+    await h.tracker.refreshPrices();
+    expect(h.amfi.calls).toBe(2);
+    vi.advanceTimersByTime(5 * 60_000);
+    await h.tracker.refreshPrices();
+    expect(h.amfi.calls).toBe(3);
+  });
+
+  test('a portfolio with no funds never asks AMFI', async () => {
+    const h = harness();
+    connect(h, 'kite');
+    h.kite.holdings = [inr('NSE:INFY', 10, 100)];
+    await h.tracker.syncAll();
+    await h.tracker.refreshPrices({ force: true });
+    expect(h.amfi.calls).toBe(0);
   });
 });
 

@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { fetchFundNavs } from './amfi.js';
 import { LOOPBACK_HOST, buildApp } from './app.js';
 import { CredentialStore } from './credentials.js';
 import { openDb } from './db.js';
@@ -7,14 +8,15 @@ import { createLogger } from './log.js';
 import { ensureDataPaths } from './paths.js';
 import { Repo } from './repo.js';
 import { Scheduler } from './scheduler.js';
+import { GrowwAdapter } from './sources/groww.js';
 import { guardCaller } from './sources/guard.js';
+import { IndmoneyAdapter } from './sources/indmoney.js';
 import { KiteAdapter } from './sources/kite.js';
 import { ENDPOINTS, McpSession } from './sources/session.js';
-import { TickertapeAdapter } from './sources/tickertape.js';
 import { Tracker } from './tracker.js';
 
 // Changing the port changes the sign-in redirect address, which each provider
-// has on record, so both sources would need connecting again.
+// has on record, so Zerodha and INDmoney would need connecting again.
 const port = Number(process.env.PORT ?? 4700);
 const log = createLogger();
 
@@ -24,19 +26,21 @@ const creds = new CredentialStore(paths.credentials);
 
 const redirect = (source: string) => `http://${LOOPBACK_HOST}:${port}/auth/${source}/callback`;
 const kiteSession = new McpSession('kite', ENDPOINTS.kite, creds, redirect('kite'), log);
-const tickertapeSession = new McpSession('tickertape', ENDPOINTS.tickertape, creds, redirect('tickertape'), log);
+const indmoneySession = new McpSession('indmoney', ENDPOINTS.indmoney, creds, redirect('indmoney'), log);
+const growwSession = new McpSession('groww', ENDPOINTS.groww, creds, redirect('groww'), log);
 
 // Adapters can only reach a source through the read allowlist.
 const kite = new KiteAdapter(guardCaller('kite', kiteSession, log));
-const tickertape = new TickertapeAdapter(guardCaller('tickertape', tickertapeSession, log));
+const indmoney = new IndmoneyAdapter(guardCaller('indmoney', indmoneySession, log));
+const groww = new GrowwAdapter(guardCaller('groww', growwSession, log));
 
 const tracker = new Tracker({
   repo,
   creds,
-  sessions: { kite: kiteSession, tickertape: tickertapeSession },
-  adapters: { kite, tickertape },
-  liveUsdInr: () => tickertape.fetchUsdInr(),
+  sessions: { kite: kiteSession, indmoney: indmoneySession, groww: growwSession },
+  adapters: { kite, indmoney, groww },
   publicUsdInr: () => fetchPublicUsdInr(),
+  fundNavs: (isins, known) => fetchFundNavs(isins, known),
   log,
 });
 

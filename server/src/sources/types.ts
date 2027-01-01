@@ -1,9 +1,10 @@
-export const SOURCE_IDS = ['kite', 'tickertape'] as const;
+export const SOURCE_IDS = ['kite', 'indmoney', 'groww'] as const;
 export type SourceId = (typeof SOURCE_IDS)[number];
 
 export const SOURCE_LABELS: Record<SourceId, string> = {
   kite: 'Zerodha',
-  tickertape: 'Tickertape',
+  indmoney: 'INDmoney',
+  groww: 'Groww',
 };
 
 export function isSourceId(value: string): value is SourceId {
@@ -23,6 +24,8 @@ export interface Holding {
   assetType: AssetType;
   quantity: number;
   averagePrice: number;
+  /** Rupees actually paid for a holding priced in dollars, when the source says. */
+  investedInr?: number | null;
   currency: Currency;
   /** Class suggested by the source or the instrument's name; null when unknown. */
   classHint: AssetClass | null;
@@ -34,6 +37,9 @@ export interface Quote {
   /** Previous close (previous NAV for funds). Null when the source does not give one. */
   previousClose: number | null;
   currency: Currency;
+  /** For fund NAVs: the days `price` and `previousClose` were published for, YYYY-MM-DD. */
+  navDate?: string | null;
+  previousNavDate?: string | null;
 }
 
 /** Raw result of one MCP tool call. */

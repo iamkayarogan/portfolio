@@ -1,8 +1,0 @@
-{
-  "content": [
-    {
-      "type": "text",
-      "text": "{\n  \"userId\": \"<redacted>\",\n  \"assetsStatus\": [\n    {\n      \"type\": \"STOCK\",\n      \"status\": \"EMPTY_HOLDING\"\n    },\n    {\n      \"type\": \"MUTUALFUND\",\n      \"status\": \"EMPTY_HOLDING\"\n    },\n    {\n      \"type\": \"US_STOCK\",\n      \"status\": \"INVESTED\"\n    }\n  ]\n}"
-    }
-  ]
-}

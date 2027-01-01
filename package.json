@@ -8,10 +8,12 @@
     "build": "tsc -p server/tsconfig.json && tsc -p web/tsconfig.json --noEmit && vite build",
     "test": "vitest run",
     "start": "node dist/server/main.js",
-    "connection-test": "tsx scripts/connection-test.ts"
+    "connection-test": "tsx scripts/connection-test.ts",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
+    "@fontsource/open-sans": "^6.0.2",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "better-sqlite3": "^13.2.0",
     "fastify": "^5.12.10",

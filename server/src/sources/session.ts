@@ -9,6 +9,7 @@ import type {
 } from '@modelcontextprotocol/sdk/shared/auth.js';
 import type { CredentialStore } from '../credentials.js';
 import type { Logger } from '../log.js';
+import { CallbackRelay } from './relay.js';
 import {
   NeedsSignInError,
   RateLimitedError,
@@ -23,14 +24,33 @@ export interface SourceEndpoint {
   scope?: string;
   /** Scopes that must never be requested or held. */
   forbiddenScopes: readonly string[];
+  /** How the app identifies itself when exchanging tokens. Default: a public client with no secret. */
+  clientAuth?: 'none' | 'client_secret_post' | 'client_secret_basic';
+  /** Default: authorization code with refresh. */
+  grantTypes?: string[];
+  /** The return address, for a provider that accepts only its own. Default: the app's. */
+  redirectUrl?: string;
 }
 
 export const ENDPOINTS: Record<SourceId, SourceEndpoint> = {
   kite: { url: 'https://mcp.kite.trade/mcp', forbiddenScopes: [] },
-  tickertape: {
-    url: 'https://mcp.tickertape.in/mcp',
-    scope: 'portfolio market_data',
-    forbiddenScopes: ['trade'],
+  indmoney: {
+    url: 'https://mcp.indmoney.com/mcp',
+    scope: 'portfolio:read market:read',
+    forbiddenScopes: ['insights:write'],
+    // Its token endpoint does not accept public clients.
+    clientAuth: 'client_secret_post',
+  },
+  groww: {
+    // The address without the trailing slash only redirects here.
+    url: 'https://mcp.groww.in/mcp/',
+    // It offers no scopes to choose from: only the allowlist keeps the tracker to reading.
+    forbiddenScopes: [],
+    // Both as its authorization server advertises: no public clients, no refresh tokens.
+    clientAuth: 'client_secret_basic',
+    grantTypes: ['authorization_code'],
+    // The only return address Groww accepts for apps on a computer.
+    redirectUrl: 'http://localhost:52155/oauth/callback',
   },
 };
 
@@ -57,14 +77,20 @@ export class McpSession implements ToolCaller {
   private client: Client | undefined;
   private pending: { transport: StreamableHTTPClientTransport; state: string } | undefined;
   private authorizationUrl: URL | undefined;
+  private readonly redirectUrl: string;
+  private readonly relay: CallbackRelay | undefined;
 
   constructor(
     readonly id: SourceId,
     private readonly endpoint: SourceEndpoint,
     private readonly creds: CredentialStore,
-    private readonly redirectUrl: string,
+    /** Where the app itself receives the browser after sign-in. */
+    appRedirectUrl: string,
     private readonly log: Logger,
-  ) {}
+  ) {
+    this.redirectUrl = endpoint.redirectUrl ?? appRedirectUrl;
+    if (endpoint.redirectUrl) this.relay = new CallbackRelay(new URL(endpoint.redirectUrl), new URL(appRedirectUrl));
+  }
 
   /** Begins browser sign-in. Returns the provider URL to send the user to, or null if already signed in. */
   async startSignIn(): Promise<string | null> {
@@ -80,6 +106,7 @@ export class McpSession implements ToolCaller {
       return null;
     } catch (err) {
       if (err instanceof UnauthorizedError && this.authorizationUrl) {
+        await this.relay?.open();
         this.pending = { transport, state };
         return (this.authorizationUrl as URL).toString();
       }
@@ -90,7 +117,7 @@ export class McpSession implements ToolCaller {
   /** Completes sign-in from the provider's redirect back to the app. */
   async finishSignIn(params: { code?: string; state?: string; error?: string }): Promise<void> {
     const pending = this.pending;
-    this.pending = undefined;
+    this.cancelSignIn();
     if (params.error) throw new SignInFailedError(`the provider refused the sign-in (${params.error})`);
     if (!pending) throw new SignInFailedError('no sign-in is in progress for this source');
     if (!params.code) throw new SignInFailedError('the provider returned no authorization code');
@@ -110,6 +137,7 @@ export class McpSession implements ToolCaller {
   /** Abandons a sign-in that was started but not completed. */
   cancelSignIn(): void {
     this.pending = undefined;
+    this.relay?.close();
   }
 
   async call(tool: string, args: Record<string, unknown>): Promise<ToolResult> {
@@ -123,7 +151,7 @@ export class McpSession implements ToolCaller {
   }
 
   async close(): Promise<void> {
-    this.pending = undefined;
+    this.cancelSignIn();
     await this.closeClient();
   }
 
@@ -159,9 +187,9 @@ export class McpSession implements ToolCaller {
     const clientMetadata: OAuthClientMetadata = {
       client_name: 'portfolio-tracker',
       redirect_uris: [redirectUrl],
-      grant_types: ['authorization_code', 'refresh_token'],
+      grant_types: endpoint.grantTypes ?? ['authorization_code', 'refresh_token'],
       response_types: ['code'],
-      token_endpoint_auth_method: 'none',
+      token_endpoint_auth_method: endpoint.clientAuth ?? 'none',
       ...(endpoint.scope ? { scope: endpoint.scope } : {}),
     };
     return {
@@ -191,8 +219,8 @@ export class McpSession implements ToolCaller {
       redirectToAuthorization: (url) => {
         // Background work must never start a sign-in by itself.
         if (!interactive) throw new NeedsSignInError();
-        // The SDK prefers the scope the server advertises, which for Tickertape
-        // includes `trade`. Force our own read-only scope onto the request.
+        // The SDK prefers the scope the server advertises, which for INDmoney
+        // includes `insights:write`. Force our own read-only scope onto the request.
         if (endpoint.scope) url.searchParams.set('scope', endpoint.scope);
         assertScopeAllowed(endpoint, url.searchParams.get('scope'));
         this.authorizationUrl = url;

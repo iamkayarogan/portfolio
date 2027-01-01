@@ -1,6 +1,6 @@
 // Shapes sent by the server (see server/src/tracker.ts and valuation.ts).
 
-export type SourceId = 'kite' | 'tickertape';
+export type SourceId = 'kite' | 'indmoney' | 'groww';
 export type SourceState = 'disconnected' | 'connected' | 'needs_sign_in' | 'failing';
 export type AssetType = 'in_stock' | 'in_etf' | 'mutual_fund' | 'us_etf';
 export type AssetClass = 'equity' | 'debt' | 'other';
@@ -26,6 +26,8 @@ export interface HoldingRow {
   class: AssetClass;
   price: number | null;
   priceAt: string | null;
+  navDate: string | null;
+  previousNavDate: string | null;
   fxRate: number | null;
   value: number | null;
   invested: number | null;

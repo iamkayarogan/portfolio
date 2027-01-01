@@ -123,7 +123,7 @@ export class KiteAdapter implements SourceAdapter {
 
     if (holdings.some((h) => h.assetType === 'mutual_fund')) {
       for (const fund of await this.funds()) {
-        // Kite gives only the latest NAV; the quote store tracks the previous one.
+        // Undated and sometimes days old, so only a stand-in for funds AMFI has not priced.
         quotes.push({
           instrumentKey: `MF:${fund.tradingsymbol}`,
           price: fund.last_price,

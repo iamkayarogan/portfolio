@@ -20,6 +20,9 @@ export interface HoldingValuation extends Holding {
   /** Price in the holding's own currency. Null when never priced. */
   price: number | null;
   priceAt: string | null;
+  /** For funds priced by AMFI: the days the NAV and the one before it are for. */
+  navDate: string | null;
+  previousNavDate: string | null;
   /** USD/INR rate applied; null for rupee holdings. */
   fxRate: number | null;
   /** Rupee figures. Null when the holding cannot be priced. */
@@ -118,6 +121,8 @@ export function valuePortfolio(input: ValuationInput): Valuation {
       class: h.assetType === 'in_stock' ? 'equity' : (input.classOverrides[h.instrumentKey] ?? defaultClass(h)),
       price: quote?.price ?? null,
       priceAt: quote?.fetchedAt ?? null,
+      navDate: quote?.navDate ?? null,
+      previousNavDate: quote?.previousNavDate ?? null,
       fxRate: needsFx ? rate : null,
     } as const;
 
@@ -137,7 +142,8 @@ export function valuePortfolio(input: ValuationInput): Valuation {
     }
 
     const value = h.quantity * quote.price * rate;
-    const invested = h.quantity * h.averagePrice * rate;
+    // The rupees paid count exchange-rate changes since; without them, cost is taken at today's rate.
+    const invested = h.investedInr ?? h.quantity * h.averagePrice * rate;
     const isStale = sourceStale || quote.stale || (needsFx && (fx?.stale ?? false));
     if (isStale) stale = true;
 
