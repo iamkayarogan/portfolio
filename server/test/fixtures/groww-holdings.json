@@ -1,0 +1,9 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"result_timestamp\": \"2027-01-01 Friday 01:15:26 PM IST\", \"result\": {\"holdings\": [{\"isin\": \"INE009A01021\", \"trading_symbol\": \"INFY\", \"title\": \"Infosys\", \"quantity\": 10, \"t1_quantity\": 0, \"average_price\": 1000.5, \"invested_value\": \"10,005.00\"}, {\"isin\": \"INF204KB17I5\", \"trading_symbol\": \"GOLDBEES\", \"title\": \"Nippon India ETF Gold BeES\", \"quantity\": 50, \"t1_quantity\": 0, \"average_price\": 80, \"invested_value\": \"4000\"}], \"total_invested_value\": \"14005\", \"total_current_value\": \"15873\", \"total_p&l\": \"1868\"}}"
+    }
+  ],
+  "isError": false
+}

@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "trade.kite/app": {
+      "arguments": {
+        "mode": "holdings"
+      },
+      "tool": "portfolio"
+    }
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"data\": [],\n  \"pagination\": {\n    \"from\": 0,\n    \"limit\": 100,\n    \"total\": 0,\n    \"has_more\": false,\n    \"returned\": 0\n  }\n}"
+    }
+  ],
+  "structuredContent": {
+    "data": [],
+    "pagination": {
+      "from": 0,
+      "limit": 100,
+      "total": 0,
+      "has_more": false,
+      "returned": 0
+    }
+  }
+}

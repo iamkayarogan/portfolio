@@ -1,0 +1,18 @@
+Scheme Code;Scheme Name;Plan;Option;ISIN Div Payout/ISIN Growth;ISIN Div Reinvestment;Net Asset Value;Date
+
+Open Ended Schemes ( Equity Scheme - Multi Cap Fund )
+
+
+Aditya Birla Sun Life Mutual Fund
+148823;ICICI Prudential Nifty 100 Low Volatility 30 ETF FOF;Direct Plan;IDCW;INF109KC1Q07;INF109KC1P99;18.7472;24-Dec-2026
+148823;ICICI Prudential Nifty 100 Low Volatility 30 ETF FOF;Direct Plan;IDCW;INF109KC1Q07;INF109KC1P99;18.8304;28-Dec-2026
+148823;ICICI Prudential Nifty 100 Low Volatility 30 ETF FOF;Direct Plan;IDCW;INF109KC1Q07;INF109KC1P99;18.7970;29-Dec-2026
+148823;ICICI Prudential Nifty 100 Low Volatility 30 ETF FOF;Direct Plan;IDCW;INF109KC1Q07;INF109KC1P99;18.5884;30-Dec-2026
+135762;Axis Children's Fund;Direct Plan;Growth Option;INF846K01WO1;;31.4089;24-Dec-2026
+135762;Axis Children's Fund;Direct Plan;Growth Option;INF846K01WO1;;31.4826;28-Dec-2026
+135762;Axis Children's Fund;Direct Plan;Growth Option;INF846K01WO1;;31.3614;29-Dec-2026
+135762;Axis Children's Fund;Direct Plan;Growth Option;INF846K01WO1;;31.1766;30-Dec-2026
+149170;Mirae Asset S&P 500 Top 50 ETF Fund of Fund;Direct Plan;Growth;INF769K01HR9;;29.990;24-Dec-2026
+149170;Mirae Asset S&P 500 Top 50 ETF Fund of Fund;Direct Plan;Growth;INF769K01HR9;;30.620;28-Dec-2026
+149170;Mirae Asset S&P 500 Top 50 ETF Fund of Fund;Direct Plan;Growth;INF769K01HR9;;30.228;29-Dec-2026
+149170;Mirae Asset S&P 500 Top 50 ETF Fund of Fund;Direct Plan;Growth;INF769K01HR9;;30.025;30-Dec-2026

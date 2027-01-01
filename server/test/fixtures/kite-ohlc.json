@@ -1,0 +1,42 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"data\": {\n    \"NSE:INFY\": {\n      \"instrument_token\": 408065,\n      \"last_price\": 1088,\n      \"ohlc\": {\n        \"open\": 1093.9,\n        \"high\": 1104,\n        \"low\": 1082.5,\n        \"close\": 1088.5\n      }\n    },\n    \"NSE:NIFTYBEES\": {\n      \"instrument_token\": 2707457,\n      \"last_price\": 285.99,\n      \"ohlc\": {\n        \"open\": 288.98,\n        \"high\": 290.61,\n        \"low\": 285.75,\n        \"close\": 287.34\n      }\n    }\n  },\n  \"meta\": {\n    \"as_of_available\": false,\n    \"missing_instruments\": [\n      \"NSE:NOPE123\"\n    ],\n    \"partial\": true,\n    \"requested_count\": 3,\n    \"returned_count\": 2,\n    \"timestamp_note\": \"Upstream does not provide an as-of timestamp; use mode=quote for timestamp and last_trade_time\"\n  }\n}"
+    }
+  ],
+  "structuredContent": {
+    "data": {
+      "NSE:INFY": {
+        "instrument_token": 408065,
+        "last_price": 1088,
+        "ohlc": {
+          "open": 1093.9,
+          "high": 1104,
+          "low": 1082.5,
+          "close": 1088.5
+        }
+      },
+      "NSE:NIFTYBEES": {
+        "instrument_token": 2707457,
+        "last_price": 285.99,
+        "ohlc": {
+          "open": 288.98,
+          "high": 290.61,
+          "low": 285.75,
+          "close": 287.34
+        }
+      }
+    },
+    "meta": {
+      "as_of_available": false,
+      "missing_instruments": [
+        "NSE:NOPE123"
+      ],
+      "partial": true,
+      "requested_count": 3,
+      "returned_count": 2,
+      "timestamp_note": "Upstream does not provide an as-of timestamp; use mode=quote for timestamp and last_trade_time"
+    }
+  }
+}

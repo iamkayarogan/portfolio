@@ -1,0 +1,9 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"result_timestamp\": \"2027-01-01 Friday 01:15:26 PM IST\",\n  \"result\": {\n    \"holdings\": [],\n    \"total_invested_value\": \"1\",\n    \"total_current_value\": \"6\",\n    \"total_p&l\": \"2\",\n    \"total_p&l_percent\": null,\n    \"pnl_note\": \"P&L is calculated for all holdings.\",\n    \"portfolio_xirr\": null,\n    \"benchmark\": null\n  }\n}"
+    }
+  ],
+  "isError": false
+}

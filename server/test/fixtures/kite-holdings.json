@@ -1,0 +1,53 @@
+{
+  "structuredContent": {
+    "data": [
+      {
+        "tradingsymbol": "INFY",
+        "exchange": "NSE",
+        "instrument_token": 408065,
+        "isin": "INE009A01021",
+        "product": "CNC",
+        "price": 0,
+        "quantity": 12,
+        "used_quantity": 0,
+        "t1_quantity": 3,
+        "realised_quantity": 12,
+        "authorised_quantity": 0,
+        "opening_quantity": 12,
+        "collateral_quantity": 0,
+        "collateral_type": "",
+        "discrepancy": false,
+        "average_price": 1010.5,
+        "last_price": 1088,
+        "close_price": 1088.5,
+        "pnl": 930,
+        "day_change": -0.5,
+        "day_change_percentage": -0.0459
+      },
+      {
+        "tradingsymbol": "NIFTYBEES",
+        "exchange": "NSE",
+        "instrument_token": 2707457,
+        "isin": "INF204KB14I2",
+        "product": "CNC",
+        "price": 0,
+        "quantity": 40,
+        "used_quantity": 0,
+        "t1_quantity": 0,
+        "realised_quantity": 40,
+        "authorised_quantity": 0,
+        "opening_quantity": 40,
+        "collateral_quantity": 0,
+        "collateral_type": "",
+        "discrepancy": false,
+        "average_price": 251.2,
+        "last_price": 285.99,
+        "close_price": 287.34,
+        "pnl": 1391.6,
+        "day_change": -1.35,
+        "day_change_percentage": -0.4698
+      }
+    ],
+    "pagination": { "from": 0, "limit": 100, "total": 2, "has_more": false, "returned": 2 }
+  }
+}

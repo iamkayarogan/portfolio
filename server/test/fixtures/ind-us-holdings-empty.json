@@ -1,0 +1,12 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"holdings\": [],\n  \"asset_summary\": {\n    \"total_value\": 0,\n    \"invested\": 0,\n    \"one_day_change\": 0,\n    \"one_day_change_percentage\": 0\n  },\n  \"source_status\": {\n    \"holdings\": \"success\"\n  }\n}"
+    }
+  ],
+  "structuredContent": {
+    "result": "{\n  \"holdings\": [],\n  \"asset_summary\": {\n    \"total_value\": 0,\n    \"invested\": 0,\n    \"one_day_change\": 0,\n    \"one_day_change_percentage\": 0\n  },\n  \"source_status\": {\n    \"holdings\": \"success\"\n  }\n}"
+  },
+  "isError": false
+}

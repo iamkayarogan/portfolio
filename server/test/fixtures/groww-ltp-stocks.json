@@ -1,0 +1,38 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"result_timestamp\": \"2027-01-01 Friday 01:16:15 PM IST\",\n  \"result\": {\n    \"ltp_results\": {\n      \"NSE-Infosys\": {\n        \"symbol\": \"INFY\",\n        \"ltp\": 1079,\n        \"day_change\": -2.43,\n        \"day_change_perc\": -0.22,\n        \"open\": 1090.1,\n        \"high\": 1095.4,\n        \"low\": 1078.6,\n        \"prev_close\": 1086.4,\n        \"volume\": 740298\n      },\n      \"BSE-Infosys\": {\n        \"symbol\": \"314758\",\n        \"ltp\": 1079.5,\n        \"day_change\": -2.47,\n        \"day_change_perc\": -0.23,\n        \"open\": 1090.9,\n        \"high\": 1095,\n        \"low\": 1078.75,\n        \"prev_close\": 1087,\n        \"volume\": 26423\n      }\n    }\n  }\n}"
+    }
+  ],
+  "structuredContent": {
+    "result": {
+      "ltp_results": {
+        "NSE-Infosys": {
+          "symbol": "INFY",
+          "ltp": 1079,
+          "day_change": -8.67,
+          "day_change_perc": -0.8,
+          "open": 1090.1,
+          "high": 1095.4,
+          "low": 1078.6,
+          "prev_close": 1086.4,
+          "volume": 2637494
+        },
+        "BSE-Infosys": {
+          "symbol": "453451",
+          "ltp": 1079.5,
+          "day_change": -8.79,
+          "day_change_perc": -0.81,
+          "open": 1090.9,
+          "high": 1095,
+          "low": 1078.75,
+          "prev_close": 1087,
+          "volume": 94138
+        }
+      }
+    },
+    "result_timestamp": "2027-01-01 Friday 01:16:15 PM IST"
+  },
+  "isError": false
+}
